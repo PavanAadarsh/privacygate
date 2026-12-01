@@ -18,6 +18,8 @@ export default defineConfig({
       injectRegister: 'script', // external registerSW.js keeps the strict CSP (no inline script)
       injectManifest: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,pdf,csv}'],
+        // The AI model (29 MB) and ONNX runtime (21 MB) are cached on first use instead (see sw.js).
+        globIgnores: ['models/**', 'ort/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // pdf.js worker is ~1.4 MB
       },
       includeAssets: ['icon.svg', 'samples/*'],
@@ -32,6 +34,7 @@ export default defineConfig({
       },
     }),
   ],
+  worker: { format: 'es' }, // module workers with code-splitting (Transformers.js loads ONNX Runtime lazily)
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:4000' },

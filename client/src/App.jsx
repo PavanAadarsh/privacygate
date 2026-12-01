@@ -7,6 +7,7 @@ import { record } from './privacy/ledger.js';
 import { enqueue, flush, queueSize } from './privacy/offlineQueue.js';
 import { saveVault, loadVault, clearVault, vaultPreview } from './privacy/vault.js';
 import VaultPanel from './components/VaultPanel.jsx';
+import { AI_FIELDS, detect, onStatus, purposeCategory } from './privacy/aiDetector.js';
 import ApplicantForm from './components/ApplicantForm.jsx';
 import StatementPanel from './components/StatementPanel.jsx';
 import ExecutionMap from './components/ExecutionMap.jsx';
@@ -30,6 +31,7 @@ const SAMPLE = {
   otherEmi: '0',
   loanAmount: '500000',
   tenure: '36',
+  purpose: 'Surgery for my father Ramesh Rao at Apollo Hospital in Hyderabad',
 };
 const EMPTY = Object.fromEntries(Object.keys(SAMPLE).map((k) => [k, k === 'employment' ? 'salaried' : '']));
 
@@ -68,7 +70,7 @@ export default function App() {
     loadVault()
       .then(async (v) => {
         if (!v) return;
-        setForm(v.data.form);
+        setForm({ ...EMPTY, ...v.data.form });
         if (v.data.features) setFeatures(v.data.features);
         if (v.data.statement) setStatement(v.data.statement);
         setVault({ savedAt: v.savedAt, bytes: v.bytes, preview: await vaultPreview(), restored: true });
@@ -112,8 +114,22 @@ export default function App() {
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
   }, []);
 
+  // ---------- on-device AI PII detection (free-text fields only) ----------
+  const [ai, setAi] = useState({});
+  const [aiStatus, setAiStatus] = useState({ state: 'idle' });
+  useEffect(() => onStatus(setAiStatus), []);
+  const aiInput = JSON.stringify(AI_FIELDS.map((f) => form[f] ?? ''));
+  useEffect(() => {
+    const texts = Object.fromEntries(AI_FIELDS.map((f) => [f, form[f] ?? '']));
+    if (!Object.values(texts).some((t) => t.trim())) return setAi({});
+    let stale = false;
+    const t = setTimeout(() => detect(texts).then((r) => !stale && setAi(r)).catch(() => {}), 350);
+    return () => { stale = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiInput]);
+
   // ---------- local computation ----------
-  const classes = useMemo(() => classifyForm(form), [form]);
+  const classes = useMemo(() => classifyForm(form, ai), [form, ai]);
   const device = useMemo(() => deviceContext(online), [online]);
   const plan = useMemo(() => planAll(device), [device]);
   const age = ageFromDob(form.dob);
@@ -260,7 +276,15 @@ export default function App() {
     return () => clearInterval(timer);
   }, [online, queued, sendEligibility, applyServerResult, features, refreshQueue]);
 
+  const aiCount = Object.values(ai).flat().length;
   const values = {
+    aiPii:
+      aiStatus.state === 'ready'
+        ? `${aiCount} entities found · ${aiStatus.ms ?? 0} ms`
+        : aiStatus.state === 'loading'
+          ? `loading model ${aiStatus.pct ?? 0}%`
+          : aiStatus.state === 'error' ? `unavailable: ${aiStatus.error}` : null,
+    purposeCategory: form.purpose ? purposeCategory(form.purpose) : null,
     statementAnalysis: features && `${inr(features.monthlyIncome)}/mo · stability ${features.stability} · ${features.ms} ms in worker`,
     age: age != null ? `${age} years` : null,
     foir: foir != null ? `${(foir * 100).toFixed(1)}%` : null,
@@ -308,7 +332,7 @@ export default function App() {
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-4">
               <VaultPanel remember={remember} onToggle={toggleRemember} vault={vault} onForget={forgetDevice} />
-              <ApplicantForm form={form} setForm={setForm} classes={classes} onSample={() => setForm(SAMPLE)} />
+              <ApplicantForm form={form} setForm={setForm} classes={classes} aiStatus={aiStatus} onSample={() => setForm(SAMPLE)} />
               <StatementPanel
                 features={features}
                 analyzing={analyzing}

@@ -3,7 +3,7 @@
 import { clientsClaim } from 'workbox-core';
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { NetworkFirst } from 'workbox-strategies';
+import { NetworkFirst, CacheFirst } from 'workbox-strategies';
 
 self.skipWaiting();
 clientsClaim();
@@ -20,4 +20,11 @@ registerRoute(
   ({ url }) => url.pathname === '/api/market-rates',
   new NetworkFirst({ cacheName: 'market-rates', networkTimeoutSeconds: 3 })
 );
+// The on-device AI model and ONNX runtime: downloaded once from our own origin, then served from
+// cache, so PII detection also works offline after the first visit.
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && (url.pathname.startsWith('/models/') || url.pathname.startsWith('/ort/')),
+  new CacheFirst({ cacheName: 'ai-model' })
+);
+
 // Note: /api/eligibility is deliberately NOT cached; offline requests go to the app's minimized queue.

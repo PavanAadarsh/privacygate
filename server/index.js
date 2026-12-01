@@ -34,6 +34,8 @@ const SCHEMA = {
   stability: (v) => ['A', 'B', 'C', 'D'].includes(v),
   region: (v) => /^(North|West|South|East)-[12]$|^Unknown$/.test(v),
   employment: (v) => ['salaried', 'self-employed', 'other'].includes(v),
+  purposeCategory: (v) =>
+    ['medical', 'education', 'wedding', 'home', 'vehicle', 'travel', 'business', 'debt-consolidation', 'other', 'unspecified'].includes(v),
   savingsRate: (v) => typeof v === 'number' && v >= 0 && v <= 1,
 };
 // Defense in depth: reject anything that looks like raw PII even if a field name is allowed.
@@ -81,7 +83,7 @@ app.use((_req, res, next) => {
   res.set({
     'Content-Security-Policy': [
       "default-src 'self'",
-      "script-src 'self'",
+      "script-src 'self' 'wasm-unsafe-eval'", // WebAssembly for the on-device AI model; no JS eval
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "connect-src 'self'",

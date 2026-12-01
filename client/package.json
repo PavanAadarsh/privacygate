@@ -3,12 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "fetch:model": "node scripts/fetch-model.mjs",
+    "predev": "node scripts/fetch-model.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/fetch-model.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "sample:pdf": "node scripts/make-sample-pdf.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "dexie": "^4.4.7",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",

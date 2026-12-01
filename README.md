@@ -32,11 +32,11 @@ Form + statement ──► Sensitive-data classifier ──► Computation class
 
 | Requirement | Implementation |
 |---|---|
-| Sensitive-data classification | `client/src/privacy/classifier.js`: 4 tiers, schema + regex/checksum content scan (Aadhaar Verhoeff, card Luhn, PAN, IFSC, UPI, phone, account no.) |
+| Sensitive-data classification | `client/src/privacy/classifier.js`: 4 tiers from three signals: field schema, deterministic patterns with checksums (Aadhaar Verhoeff, card Luhn, PAN, IFSC, UPI, phone, account no.), and an **on-device AI model** (`client/src/workers/ner.worker.js`: Transformers.js, `bert-small-pii-detection`, Apache-2.0, 29 MB) that finds people, places, organisations and religious/political groups in free text. Health-related text is flagged as special-category data |
 | Local computation | `client/src/privacy/pdfStatement.js`: PDF statements parsed in-browser with pdf.js (lazy-loaded, password-protected PDFs unlocked locally); `client/src/workers/analyze.worker.js`: income/EMI/stability/savings analysis in a Web Worker |
 | Remote computation | `server/index.js` `/api/eligibility`: lender-catalogue matching on bands; `/api/market-rates` |
 | Automatic execution decisions | `client/src/privacy/policy.js`: per-computation LOCAL/HYBRID/REMOTE with reasons, device-aware |
-| Data minimization | `client/src/privacy/transforms.js`: bands, HMAC pseudonym (device-only key), Laplace noise (ε=1), redaction; server enforces a strict schema and rejects PII |
+| Data minimization | `client/src/privacy/transforms.js`: bands, HMAC pseudonym (device-only key), Laplace noise (ε=1), redaction; free-text loan purpose → category only (e.g. `medical`); server enforces a strict schema and rejects PII |
 | Results without raw-data transmission | `client/src/privacy/ranking.js`: server returns bucket candidates; exact eligibility and EMI computed locally |
 | Restricted connectivity | `client/src/sw.js`: service worker precaches the whole app (incl. pdf.js), so it loads and parses PDFs with no network. `client/src/privacy/offlineQueue.js`: requests made offline **or that fail mid-flight** are queued in IndexedDB *already minimized*, survive reloads, and retry automatically |
 | Data at rest | `client/src/privacy/vault.js`: optional "remember on this device", AES-256-GCM with a **non-extractable** key in IndexedDB; raw statements are never stored. The HMAC pseudonym key is non-extractable too |
@@ -67,8 +67,14 @@ An end-to-end test drives real Chrome against the production build. It checks th
 
 ```bash
 npm run build && npm start      # terminal 1
-npm run test:e2e                # terminal 2 → 18/18 passed
+npm run test:e2e                # terminal 2 → offline 18/18, AI 11/11
 ```
+
+The AI suite checks that the model loads in the browser, detects names/places/organisations in free text, that only the purpose *category* reaches the server, and that the page makes **zero requests to any third-party origin**.
+
+### The AI model never touches a third party
+
+`npm run dev` / `npm run build` run `client/scripts/fetch-model.mjs` first, which downloads the model (29 MB) and copies the ONNX Runtime WebAssembly (21 MB) into `client/public/` (git-ignored). The app serves both from its own origin, so `connect-src 'self'` stays intact, and the service worker caches them after first use so detection also works offline. CSP allows `'wasm-unsafe-eval'` (WebAssembly only, no JS `eval`).
 
 ## Deploy (Render, free)
 
@@ -90,11 +96,10 @@ Notes:
 
 ## Tech stack
 
-React 18 · Vite · Tailwind CSS · pdf.js · Web Workers · WebCrypto · Dexie (IndexedDB) · Workbox service worker · Node.js · Express · SQLite (`node:sqlite`) · Playwright (e2e)
+React 18 · Vite · Tailwind CSS · Transformers.js + ONNX Runtime Web · pdf.js · Web Workers · WebCrypto · Dexie (IndexedDB) · Workbox service worker · Node.js · Express · SQLite (`node:sqlite`) · Playwright (e2e)
 
 ## Roadmap
 
-- Transformers.js NER for free-text PII
 - OCR for scanned statements (tesseract.js)
 
 All demo data (names, Aadhaar, PAN, accounts, lenders) is fictional.

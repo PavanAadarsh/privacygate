@@ -29,6 +29,7 @@ export default function ServerView({ form }) {
   const probes = [
     ['Name', form.fullName], ['Aadhaar', form.aadhaar], ['PAN', form.pan], ['Phone', form.phone],
     ['Email', form.email], ['Pincode', form.pincode], ['Employer', form.employer], ['Exact loan amount', form.loanAmount],
+    ['Loan purpose text', form.purpose],
   ].filter(([, v]) => v);
   const hits = probes.map(([k, v]) => [k, norm(dump).includes(norm(v))]);
 

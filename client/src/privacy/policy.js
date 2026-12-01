@@ -11,6 +11,14 @@ export const COMPUTATIONS = [
     cost: 'high',
     outputs: 'monthly income, EMIs, income stability, savings rate',
   },
+  {
+    id: 'aiPii',
+    label: 'AI PII detection (Transformers.js)',
+    inputs: ['fullName', 'address', 'employer', 'purpose'],
+    cost: 'high',
+    outputs: 'names, places, organisations in free text',
+  },
+  { id: 'purposeCategory', label: 'Loan purpose category', inputs: ['purpose'], cost: 'low', outputs: 'coarse category' },
   { id: 'age', label: 'Age from date of birth', inputs: ['dob'], cost: 'low', outputs: 'age' },
   {
     id: 'foir',
@@ -32,7 +40,7 @@ export const COMPUTATIONS = [
   {
     id: 'offerMatching',
     label: 'Lender offer matching',
-    inputs: ['incomeBand', 'foirBand', 'ageBand', 'loanBand', 'region', 'stability'],
+    inputs: ['incomeBand', 'foirBand', 'ageBand', 'loanBand', 'region', 'stability', 'purposeCategory'],
     cost: 'medium',
     needsServer: 'lender catalogue (server-only)',
     outputs: 'candidate offers for your bucket',
@@ -64,9 +72,13 @@ export function decide(op, ctx = {}) {
   } else if (sensitiveInputs.length) {
     mode = 'LOCAL';
     reason = `Inputs include ${top} data (${sensitiveInputs.join(', ')})`;
-  } else if (op.cost === 'high' && ctx.lowPowerDevice) {
+  } else if (op.cost === 'high' && ctx.lowPowerDevice && top === 'PUBLIC') {
+    // Offloading is only ever allowed for public inputs: personal text is never shipped for compute.
     mode = 'REMOTE';
-    reason = 'Expensive and inputs are not sensitive; offloaded for a low-power device';
+    reason = 'Expensive and inputs are PUBLIC; offloaded for a low-power device';
+  } else if (op.cost === 'high') {
+    mode = 'LOCAL';
+    reason = `Expensive, but inputs are ${top}: runs on-device (Web Worker) rather than sending them`;
   } else {
     mode = 'LOCAL';
     reason = 'Cheap enough to run on-device; no reason to send it';

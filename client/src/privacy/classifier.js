@@ -21,6 +21,7 @@ export const FIELD_SCHEMA = {
   otherEmi: { label: 'Other monthly EMIs (₹)', tier: 'SENSITIVE' },
   loanAmount: { label: 'Loan amount (₹)', tier: 'PERSONAL' },
   tenure: { label: 'Tenure (months)', tier: 'PUBLIC' },
+  purpose: { label: 'Purpose of loan (free text)', tier: 'PERSONAL' },
   statement: { label: 'Bank statement', tier: 'CRITICAL' },
 };
 
@@ -39,6 +40,8 @@ export const FEATURE_TIERS = {
   ageBand: 'PUBLIC',
   loanBand: 'PUBLIC',
   region: 'PUBLIC',
+  purposeCategory: 'PUBLIC',
+  aiEntities: 'PERSONAL', // free text analysed by the on-device model
 };
 
 export const tierOf = (key) => FEATURE_TIERS[key] ?? FIELD_SCHEMA[key]?.tier ?? 'PUBLIC';
@@ -104,10 +107,16 @@ export function scanText(text) {
   return accepted.sort((a, b) => a.start - b.start).map(({ priority, ...rest }) => rest);
 }
 
+const HEALTH_RE = /medic|hospital|surgery|treatment|doctor|health|diagnos|therapy|cancer|diabet|pregnan|mental/i;
+
 // Classify one form field: declared tier, raised if the value contains something more sensitive.
-export function classifyField(field, value) {
+// Three signals: the field's schema, deterministic patterns, and (optionally) the on-device AI model.
+export function classifyField(field, value, aiDetections = []) {
   const declared = FIELD_SCHEMA[field]?.tier ?? 'PUBLIC';
-  const detections = scanText(value);
+  const detections = [...scanText(value), ...aiDetections];
+  if (field === 'purpose' && HEALTH_RE.test(value ?? '')) {
+    detections.push({ type: 'HEALTH_INFO', tier: 'SENSITIVE', match: 'health-related purpose' });
+  }
   const tier = maxTier([declared, ...detections.map((d) => d.tier)]);
   const reasons = [`declared ${declared}`];
   for (const d of detections) {
@@ -116,11 +125,11 @@ export function classifyField(field, value) {
   return { field, tier, declared, detections, escalated: tier !== declared, reasons };
 }
 
-export function classifyForm(form) {
+export function classifyForm(form, ai = {}) {
   const out = {};
   for (const key of Object.keys(FIELD_SCHEMA)) {
     if (key === 'statement') continue;
-    out[key] = classifyField(key, form[key] ?? '');
+    out[key] = classifyField(key, form[key] ?? '', ai[key] ?? []);
   }
   return out;
 }

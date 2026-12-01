@@ -1,6 +1,7 @@
 // Transformation pipeline: turns exact, sensitive values into the minimum representation the server needs.
 // Methods: derive, generalize, tokenize, noise, redact.
 import { getOrCreateKey } from './db.js';
+import { purposeCategory } from './aiDetector.js';
 
 export const INCOME_BANDS = [
   { label: '<25k', lo: 0, hi: 25000 },
@@ -89,6 +90,9 @@ export async function buildMinimalPayload({ form, features, age, foir }) {
   const region = regionFromPincode(form.pincode);
   add('pincode', form.pincode, region, 'generalize', 'pincode → postal zone');
 
+  const purpose = purposeCategory(form.purpose);
+  if (form.purpose) add('purpose', form.purpose, purpose, 'derive', 'free text → category, classified on-device');
+
   const noisy = features.savingsRate + laplaceNoise(0.05, SAVINGS_EPSILON);
   const savingsRate = Math.round(Math.min(1, Math.max(0, noisy)) * 20) / 20;
   add('savingsRate', features.savingsRate, savingsRate, 'noise + round', `Laplace noise, ε=${SAVINGS_EPSILON}`);
@@ -107,6 +111,7 @@ export async function buildMinimalPayload({ form, features, age, foir }) {
     loanBand,
     region,
     employment: form.employment,
+    purposeCategory: purpose,
     savingsRate,
   };
   return { payload, trail };
