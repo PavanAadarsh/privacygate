@@ -1,0 +1,18 @@
+# Render Blueprint: one web service that builds the React client and serves it from Express.
+# Deploy: Render dashboard → New → Blueprint → select this repo.
+services:
+  - type: web
+    name: privacygate
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22.16.0"
+      # Free instances have an ephemeral disk: the demo database resets on restart/redeploy.
+      # That is fine here: the server only ever holds minimized, non-identifying records.
+      - key: DB_PATH
+        value: /tmp/privacygate.db

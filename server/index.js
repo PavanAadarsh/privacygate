@@ -73,6 +73,31 @@ function candidatesFor(p) {
 }
 
 const app = express();
+app.disable('x-powered-by');
+
+// Security headers. connect-src 'self' means the browser itself refuses to send data to any other
+// origin: even injected or third-party script could not exfiltrate the user's data.
+app.use((_req, res, next) => {
+  res.set({
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "connect-src 'self'",
+      "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join('; '),
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  });
+  next();
+});
+
 app.use(express.json({ limit: '4kb' })); // a minimized payload never needs more
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -118,4 +143,4 @@ const dist = path.join(__dirname, '..', 'client', 'dist');
 app.use(express.static(dist));
 app.get(/^(?!\/api).*/, (_req, res, next) => res.sendFile(path.join(dist, 'index.html'), (err) => err && next()));
 
-app.listen(PORT, () => console.log(`PrivacyGate API on http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`PrivacyGate listening on port ${PORT}`));

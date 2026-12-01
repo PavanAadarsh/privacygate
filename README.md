@@ -60,6 +60,24 @@ Sample files in `client/public/samples/`:
 
 Regenerate the PDF with `npm run sample:pdf -w client`.
 
+## Deploy (Render, free)
+
+The repo includes a [`render.yaml`](render.yaml) blueprint: one Node web service that builds the React app and serves it from Express (same origin, so no CORS, and the CSP can lock `connect-src` to `'self'`).
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint** → pick this repo → **Apply**.
+3. Wait for the build (about 2–3 min). Your URL is `https://privacygate-xxxx.onrender.com`.
+
+Notes:
+
+- Free instances sleep after 15 min idle; the first request then takes ~30–50 s. Open the URL a minute before demoing.
+- The demo database is on an ephemeral disk and resets on restart. That's by design: the server only holds minimized records.
+- Production test locally: `npm run build && npm start` → http://localhost:4000
+
+### Security headers
+
+`Content-Security-Policy` with `connect-src 'self'`: the browser itself refuses to send data to any other origin, so even injected or third-party script cannot exfiltrate user data. Also `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` and a restrictive `Permissions-Policy`.
+
 ## Tech stack
 
 React 18 · Vite · Tailwind CSS · pdf.js · Web Workers · WebCrypto · Node.js · Express · SQLite (`node:sqlite`)
