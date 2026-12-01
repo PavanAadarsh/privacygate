@@ -74,6 +74,14 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
             <Stat k="Bounced payments" v={features.bounces} />
             <Stat k="Analysed" v={`${features.rowsParsed} txns · ${features.ms} ms`} />
           </div>
+          <p className="text-[11px] text-zinc-500">
+            {features.monthsUsed ?? features.monthsCovered} full month{(features.monthsUsed ?? features.monthsCovered) === 1 ? '' : 's'} analysed
+            {features.monthsTrimmed ? ` (${features.monthsTrimmed} partial month${features.monthsTrimmed > 1 ? 's' : ''} excluded)` : ''}
+            {fileInfo?.reconciled ? ` · ${fileInfo.reconciled.matched}/${fileInfo.reconciled.total} rows match the bank’s running balance` : ''}
+          </p>
+          {(features.monthsUsed ?? features.monthsCovered) < 3 && (
+            <p className="text-[11px] text-amber-300">Short statement: upload 3–6 months for a reliable stability grade.</p>
+          )}
           {features.incomeSource && features.incomeSource !== 'salary-labelled credits' && (
             <p className="text-[11px] text-amber-300">Income estimated from the {features.incomeSource}.</p>
           )}

@@ -34,15 +34,28 @@ function analyze({ text, rows: given, extraText }) {
   const months = {};
   for (const r of rows) {
     const m = r.date.slice(0, 7);
-    months[m] ??= { salary: 0, emi: 0, credits: 0, debits: 0, maxCredit: 0 };
+    const day = Number(r.date.slice(8, 10));
+    months[m] ??= { salary: 0, emi: 0, credits: 0, debits: 0, maxCredit: 0, firstDay: 31, lastDay: 1 };
     const mo = months[m];
+    mo.firstDay = Math.min(mo.firstDay, day);
+    mo.lastDay = Math.max(mo.lastDay, day);
     mo.credits += r.credit;
     mo.debits += r.debit;
     mo.maxCredit = Math.max(mo.maxCredit, r.credit);
     if (r.credit && /SALARY|SALARIES|PAYROLL|SAL CR|\bSAL\b|WAGES|STIPEND/i.test(r.desc)) mo.salary += r.credit;
     if (r.debit && /EMI|LOAN/i.test(r.desc)) mo.emi += r.debit; // not NACH: SIPs and insurance use it too
   }
-  const list = Object.values(months);
+  // A "last 6 months" download usually spans 7 calendar months, with partial first and last months
+  // that would drag averages down. Exclude a partial edge month when enough full months remain.
+  const keys = Object.keys(months).sort();
+  const daysIn = (k) => new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)), 0).getDate();
+  const trimmed = [];
+  if (keys.length >= 3) {
+    if (months[keys[0]].firstDay > 5) trimmed.push(keys[0]);
+    const last = keys.at(-1);
+    if (months[last].lastDay < daysIn(last) - 5) trimmed.push(last);
+  }
+  const list = keys.filter((k) => !trimmed.includes(k)).map((k) => months[k]);
   let salaries = list.map((m) => m.salary).filter((s) => s > 0);
   let incomeSource = 'salary-labelled credits';
   // Many banks don't write "SALARY" (e.g. "NEFT CR-ACME TECH"). Fall back to each month's
@@ -68,7 +81,9 @@ function analyze({ text, rows: given, extraText }) {
 
   return {
     rowsParsed: rows.length,
-    monthsCovered: list.length,
+    monthsCovered: keys.length,
+    monthsUsed: list.length,
+    monthsTrimmed: trimmed.length,
     monthlyIncome,
     incomeSource,
     incomeCv: Number(cv.toFixed(3)),

@@ -166,9 +166,9 @@ export default function App() {
     setAnalysisError(null);
     try {
       const { extractPdfStatement } = await import('./privacy/pdfStatement.js');
-      const { rows, otherText, pages } = await extractPdfStatement(buffer, password);
+      const { rows, otherText, pages, reconciled } = await extractPdfStatement(buffer, password);
       setLockedPdf(null);
-      setStatement({ name, bytes: buffer.byteLength, kind: 'PDF', pages });
+      setStatement({ name, bytes: buffer.byteLength, kind: 'PDF', pages, reconciled });
       runWorker({ rows, extraText: otherText });
     } catch (e) {
       setAnalyzing(false);

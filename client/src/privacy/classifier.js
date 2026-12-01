@@ -77,8 +77,13 @@ export function luhnValid(num) {
 }
 
 // ---------- content patterns ----------
+// Ordered most-specific first. A bare 12-digit number is NOT assumed to be Aadhaar: UPI reference
+// numbers are 12 digits too, and ~1 in 10 random numbers passes the Verhoeff check. So Aadhaar needs
+// its usual grouping (XXXX XXXX XXXX) or an "Aadhaar/UID" word nearby.
 const PATTERNS = [
-  { type: 'AADHAAR', tier: 'CRITICAL', re: /\b[2-9]\d{3}[\s-]?\d{4}[\s-]?\d{4}\b/g, validate: verhoeffValid },
+  { type: 'AADHAAR', tier: 'CRITICAL', re: /\b[2-9]\d{3}[\s-]\d{4}[\s-]\d{4}\b/g, validate: verhoeffValid },
+  { type: 'AADHAAR', tier: 'CRITICAL', re: /\b[2-9]\d{11}\b/g, validate: verhoeffValid, context: /aadh?aa?r|\buid\b/i },
+  { type: 'TXN_REF', tier: 'PERSONAL', re: /(?<=\/)\d{12}(?=\/|\b)/g },
   { type: 'CARD', tier: 'CRITICAL', re: /\b(?:\d{4}[\s-]?){3}\d{4}\b/g, validate: luhnValid },
   { type: 'PAN', tier: 'CRITICAL', re: /\b[A-Z]{3}[ABCFGHLJPT][A-Z]\d{4}[A-Z]\b/g },
   { type: 'UPI_ID', tier: 'SENSITIVE', re: /\b[\w.-]{2,}@(?:ok[a-z]+|ybl|paytm|upi|ibl|axl|apl)\b/gi },
@@ -96,6 +101,7 @@ export function scanText(text) {
   PATTERNS.forEach((p, priority) => {
     for (const m of String(text).matchAll(p.re)) {
       if (p.validate && !p.validate(m[0])) continue;
+      if (p.context && !p.context.test(String(text).slice(Math.max(0, m.index - 40), m.index + m[0].length + 40))) continue;
       found.push({ type: p.type, tier: p.tier, match: m[0], start: m.index, end: m.index + m[0].length, priority });
     }
   });

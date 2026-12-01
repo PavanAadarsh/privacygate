@@ -63,6 +63,8 @@ Regenerate the PDF with `npm run sample:pdf -w client`.
 
 ## Tests
 
+`npm test` runs parser and PII-pattern unit tests (no browser): synthetic reproductions of real bank layouts, including serial-number columns, narrations wrapped above and below the amount row, separate Withdrawal/Deposit columns and page footers, plus the rule that a 12-digit UPI reference is not mistaken for Aadhaar. The column-aware parser was validated against a real 27-page bank statement (403/403 transactions, 70/70 deposits, 401/403 rows matching the bank's running balance; the 2 others are a same-day reversal printed out of order). That statement is not in the repo.
+
 An end-to-end test drives real Chrome against the production build. It checks the service worker, offline load, offline PDF parsing, the persistent queue, auto-flush on reconnect, retry after a network failure, the encrypted vault, and that the server holds no raw identifiers.
 
 ```bash
