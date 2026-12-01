@@ -1,0 +1,12 @@
+{
+  "name": "privacygate-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch index.js --dev",
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

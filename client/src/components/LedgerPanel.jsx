@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import { subscribe } from '../privacy/ledger.js';
+import { Card, fmtBytes } from './ui.jsx';
+
+export default function LedgerPanel() {
+  const [entries, setEntries] = useState([]);
+  const [open, setOpen] = useState(null);
+  useEffect(() => subscribe(setEntries), []);
+
+  // Queued entries have not left the device yet; they are counted once actually sent.
+  const counted = entries.filter((e) => e.status !== 'queued');
+  const sent = counted.reduce((a, e) => a + e.bytes, 0);
+  const baseline = counted.reduce((a, e) => a + (e.baseline ?? e.bytes), 0);
+  const reduction = baseline ? (1 - sent / baseline) * 100 : 0;
+  const pii = entries.reduce((a, e) => a + e.piiDetected.length, 0);
+
+  return (
+    <Card title="Privacy Ledger" subtitle="Every request leaving this browser, intercepted at fetch()">
+      <div className="grid grid-cols-2 gap-2">
+        <Big label="Traditional app would send" value={fmtBytes(baseline)} tone="text-rose-300" />
+        <Big label="PrivacyGate sent" value={fmtBytes(sent)} tone="text-emerald-300" />
+        <Big label="Data reduction" value={baseline ? `${reduction.toFixed(1)}%` : '—'} tone="text-zinc-100" />
+        <Big label="Raw PII transmitted" value={pii} tone={pii ? 'text-rose-300' : 'text-emerald-300'} />
+      </div>
+
+      <ul className="mt-3 space-y-1.5">
+        {entries.length === 0 && <li className="text-xs text-zinc-500">No network requests yet.</li>}
+        {entries.map((e) => (
+          <li key={e.id} className="rounded-md border border-zinc-800 bg-zinc-950">
+            <button onClick={() => setOpen(open === e.id ? null : e.id)} className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left">
+              <span className="min-w-0">
+                <span className="mono block truncate text-[11px] text-zinc-200">
+                  {e.method} {e.url}
+                </span>
+                <span className="text-[10px] text-zinc-500">
+                  {e.at} · {e.label} · {e.status}
+                </span>
+              </span>
+              <span className="mono shrink-0 text-right text-[11px]">
+                <span className="text-emerald-300">{fmtBytes(e.bytes)}</span>
+                {e.baseline != null && <span className="block text-rose-300/80 line-through">{fmtBytes(e.baseline)}</span>}
+              </span>
+            </button>
+            {open === e.id && (
+              <pre className="mono max-h-52 overflow-auto border-t border-zinc-800 p-2.5 text-[10px] text-zinc-300">
+                {e.body ? JSON.stringify(JSON.parse(e.body), null, 2) : '(no body: no user data)'}
+              </pre>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+const Big = ({ label, value, tone }) => (
+  <div className="rounded-md bg-zinc-950 px-2.5 py-2">
+    <div className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</div>
+    <div className={`mono mt-0.5 text-lg font-semibold ${tone}`}>{value}</div>
+  </div>
+);
