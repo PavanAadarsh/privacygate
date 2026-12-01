@@ -7,8 +7,8 @@ export default function LedgerPanel() {
   const [open, setOpen] = useState(null);
   useEffect(() => subscribe(setEntries), []);
 
-  // Queued entries have not left the device yet; they are counted once actually sent.
-  const counted = entries.filter((e) => e.status !== 'queued');
+  // Queued or failed entries never reached the server; they are counted once actually sent.
+  const counted = entries.filter((e) => e.status !== 'queued' && e.status !== 'failed');
   const sent = counted.reduce((a, e) => a + e.bytes, 0);
   const baseline = counted.reduce((a, e) => a + (e.baseline ?? e.bytes), 0);
   const reduction = baseline ? (1 - sent / baseline) * 100 : 0;

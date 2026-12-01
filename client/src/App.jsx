@@ -5,6 +5,8 @@ import { ageFromDob, buildMinimalPayload, regionFromPincode } from './privacy/tr
 import { rankOffers } from './privacy/ranking.js';
 import { record } from './privacy/ledger.js';
 import { enqueue, flush, queueSize } from './privacy/offlineQueue.js';
+import { saveVault, loadVault, clearVault, vaultPreview } from './privacy/vault.js';
+import VaultPanel from './components/VaultPanel.jsx';
 import ApplicantForm from './components/ApplicantForm.jsx';
 import StatementPanel from './components/StatementPanel.jsx';
 import ExecutionMap from './components/ExecutionMap.jsx';
@@ -46,12 +48,61 @@ export default function App() {
   const [minimal, setMinimal] = useState(null); // { payload, trail }
   const [result, setResult] = useState(null); // { bucket, ranked }
   const [rates, setRates] = useState(null);
-  const [queued, setQueued] = useState(queueSize());
+  const [queued, setQueued] = useState(0);
+  const [remember, setRemember] = useState(() => {
+    try { return localStorage.getItem('pg.remember') === '1'; } catch { return false; }
+  });
+  const [vault, setVault] = useState(null); // { savedAt, bytes, preview, restored? }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const workerRef = useRef(null);
 
   const online = netOnline && !simOffline;
+  const refreshQueue = useCallback(() => queueSize().then(setQueued), []);
+
+  // ---------- encrypted local vault ----------
+  const [vaultReady, setVaultReady] = useState(false); // never auto-save before the restore attempt finishes
+
+  useEffect(() => {
+    refreshQueue();
+    loadVault()
+      .then(async (v) => {
+        if (!v) return;
+        setForm(v.data.form);
+        if (v.data.features) setFeatures(v.data.features);
+        if (v.data.statement) setStatement(v.data.statement);
+        setVault({ savedAt: v.savedAt, bytes: v.bytes, preview: await vaultPreview(), restored: true });
+      })
+      .finally(() => setVaultReady(true));
+  }, [refreshQueue]);
+
+  useEffect(() => {
+    if (!remember || !vaultReady) return;
+    const t = setTimeout(async () => {
+      // Only the computed features are saved, never the raw statement.
+      const saved = await saveVault({ form, features, statement });
+      setVault((v) => ({ ...saved, preview: null, restored: v?.restored }));
+      const preview = await vaultPreview();
+      setVault((v) => ({ ...v, preview }));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [remember, vaultReady, form, features, statement]);
+
+  const toggleRemember = async (on) => {
+    setRemember(on);
+    try { localStorage.setItem('pg.remember', on ? '1' : '0'); } catch { /* preference only */ }
+    if (!on) { await clearVault(); setVault(null); }
+  };
+
+  const forgetDevice = async () => {
+    await clearVault();
+    setVault(null);
+    setForm(EMPTY);
+    setFeatures(null);
+    setStatement(null);
+    setMinimal(null);
+    setResult(null);
+  };
 
   useEffect(() => {
     const up = () => setNetOnline(true);
@@ -131,9 +182,19 @@ export default function App() {
       pgLabel: 'Eligibility (minimized)',
     });
     const data = await res.json().catch(() => ({ errors: [`Server unavailable (HTTP ${res.status})`] }));
-    if (!res.ok) throw new Error((data.errors ?? ['Request rejected']).join('; '));
+    if (!res.ok) {
+      const err = new Error((data.errors ?? ['Request rejected']).join('; '));
+      err.permanent = res.status >= 400 && res.status < 500; // a 4xx won't succeed on retry; 5xx might
+      throw err;
+    }
     return data;
   }, []);
+
+  const queueJob = async (payload, baseline, why) => {
+    await enqueue({ payload, baseline });
+    record({ url: '/api/eligibility', method: 'POST', body: JSON.stringify(payload), label: `Queued: ${why} (already minimized)`, status: 'queued' });
+    refreshQueue();
+  };
 
   const applyServerResult = useCallback(
     (data) => {
@@ -161,18 +222,21 @@ export default function App() {
       // What a conventional app would upload: the full profile plus the raw statement file.
       const baseline = byteSize(JSON.stringify(form)) + (statement?.bytes ?? 0);
 
-      if (!online) {
-        enqueue({ payload: m.payload, baseline });
-        record({ url: '/api/eligibility', method: 'POST', body: JSON.stringify(m.payload), label: 'Queued offline (already minimized)', status: 'queued' });
-        setQueued(queueSize());
-        return;
+      if (!online) return await queueJob(m.payload, baseline, 'offline');
+
+      // Rates are public; the service worker serves the last known copy when the network is down.
+      fetch('/api/market-rates', { pgLabel: 'Market rates (no user data)' })
+        .then((x) => x.json())
+        .then(setRates)
+        .catch(() => {});
+      try {
+        applyServerResult(await sendEligibility({ payload: m.payload, baseline }));
+      } catch (e) {
+        if (e.permanent) throw e;
+        // Network dropped or server unreachable: keep working, retry automatically.
+        await queueJob(m.payload, baseline, 'network unavailable');
+        setError('Network unavailable: request queued (minimized) and will be sent automatically.');
       }
-      const [data, r] = await Promise.all([
-        sendEligibility({ payload: m.payload, baseline }),
-        fetch('/api/market-rates', { pgLabel: 'Market rates (no user data)' }).then((x) => x.json()),
-      ]);
-      setRates(r);
-      applyServerResult(data);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -180,14 +244,21 @@ export default function App() {
     }
   };
 
-  // Flush the offline queue when we come back online.
+  // Flush the queue when we come back online, and keep retrying while anything is pending.
   useEffect(() => {
-    if (!online || queueSize() === 0) return;
-    flush(sendEligibility).then((results) => {
-      setQueued(queueSize());
-      if (results.length && features) applyServerResult(results.at(-1));
-    });
-  }, [online, sendEligibility, applyServerResult, features]);
+    if (!online || queued === 0) return;
+    const tryFlush = () =>
+      flush(sendEligibility).then((results) => {
+        refreshQueue();
+        if (results.length && features) {
+          applyServerResult(results.at(-1));
+          setError(null);
+        }
+      });
+    tryFlush();
+    const timer = setInterval(tryFlush, 8000);
+    return () => clearInterval(timer);
+  }, [online, queued, sendEligibility, applyServerResult, features, refreshQueue]);
 
   const values = {
     statementAnalysis: features && `${inr(features.monthlyIncome)}/mo · stability ${features.stability} · ${features.ms} ms in worker`,
@@ -236,6 +307,7 @@ export default function App() {
         {tab === 'device' ? (
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-4">
+              <VaultPanel remember={remember} onToggle={toggleRemember} vault={vault} onForget={forgetDevice} />
               <ApplicantForm form={form} setForm={setForm} classes={classes} onSample={() => setForm(SAMPLE)} />
               <StatementPanel
                 features={features}

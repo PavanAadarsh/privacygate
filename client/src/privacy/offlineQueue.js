@@ -1,41 +1,34 @@
-// Offline queue: remote work requested while offline is stored ALREADY MINIMIZED,
-// so even the local queue never holds raw sensitive data. Flushed when the connection returns.
-// (Phase 3: move to Dexie/IndexedDB + service-worker background sync.)
+// Offline queue in IndexedDB. Remote work requested while offline (or when the network fails)
+// is stored ALREADY MINIMIZED, so even the on-device queue never holds raw sensitive data.
+// It survives reloads and is flushed when connectivity returns.
+import { db } from './db.js';
 
-const KEY = 'pg.queue';
+export const queueSize = () => db.queue.count();
 
-const read = () => {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; }
-};
-const write = (q) => {
-  try { localStorage.setItem(KEY, JSON.stringify(q)); } catch { /* storage unavailable */ }
-};
-
-export const queueSize = () => read().length;
-
-export function enqueue(job) {
-  const q = read();
-  q.push({ ...job, queuedAt: Date.now() });
-  write(q);
-  return q.length;
+export async function enqueue(job) {
+  await db.queue.add({ ...job, queuedAt: Date.now() });
+  return db.queue.count();
 }
 
-// Sends each job; keeps any that fail so nothing is lost.
 let flushing = false;
+// Sends jobs oldest-first; a job is deleted only after the server accepted it.
 export async function flush(send) {
   if (flushing) return [];
   flushing = true;
+  const results = [];
   try {
-    const q = read();
-    write([]);
-    const remaining = [];
-    const results = [];
-    for (const job of q) {
-      try { results.push(await send(job)); } catch { remaining.push(job); }
+    const jobs = await db.queue.orderBy('queuedAt').toArray();
+    for (const job of jobs) {
+      try {
+        results.push(await send(job));
+        await db.queue.delete(job.id);
+      } catch (e) {
+        if (e.permanent) await db.queue.delete(job.id); // server rejected it: retrying won't help
+        else break; // still offline: keep this and the rest in order
+      }
     }
-    write([...remaining, ...read()]);
-    return results;
   } finally {
     flushing = false;
   }
+  return results;
 }

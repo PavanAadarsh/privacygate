@@ -1,5 +1,6 @@
 // Transformation pipeline: turns exact, sensitive values into the minimum representation the server needs.
 // Methods: derive, generalize, tokenize, noise, redact.
+import { getOrCreateKey } from './db.js';
 
 export const INCOME_BANDS = [
   { label: '<25k', lo: 0, hi: 25000 },
@@ -47,19 +48,13 @@ export function ageFromDob(dob, now = new Date()) {
 }
 
 // ---------- tokenize: keyed hash with a secret that never leaves this device ----------
-function deviceSecret() {
-  let hex = null;
-  try { hex = localStorage.getItem('pg.deviceSecret'); } catch { /* storage unavailable */ }
-  if (!hex) {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-    try { localStorage.setItem('pg.deviceSecret', hex); } catch { /* ephemeral secret */ }
-  }
-  return new Uint8Array(hex.match(/../g).map((h) => parseInt(h, 16)));
-}
+// The HMAC key is generated non-extractable and kept in IndexedDB: page code can use it but
+// cannot read its bytes, so the pseudonym cannot be reversed even with the database dump.
+const hmacKey = () =>
+  getOrCreateKey('hmac', () => crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']));
 
 export async function hmacToken(value) {
-  const key = await crypto.subtle.importKey('raw', deviceSecret(), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await hmacKey();
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(String(value).trim().toUpperCase()));
   return [...new Uint8Array(sig)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 }

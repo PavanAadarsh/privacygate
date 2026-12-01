@@ -38,7 +38,8 @@ Form + statement ──► Sensitive-data classifier ──► Computation class
 | Automatic execution decisions | `client/src/privacy/policy.js`: per-computation LOCAL/HYBRID/REMOTE with reasons, device-aware |
 | Data minimization | `client/src/privacy/transforms.js`: bands, HMAC pseudonym (device-only key), Laplace noise (ε=1), redaction; server enforces a strict schema and rejects PII |
 | Results without raw-data transmission | `client/src/privacy/ranking.js`: server returns bucket candidates; exact eligibility and EMI computed locally |
-| Restricted connectivity | `client/src/privacy/offlineQueue.js`: minimized jobs queued offline, flushed on reconnect |
+| Restricted connectivity | `client/src/sw.js`: service worker precaches the whole app (incl. pdf.js), so it loads and parses PDFs with no network. `client/src/privacy/offlineQueue.js`: requests made offline **or that fail mid-flight** are queued in IndexedDB *already minimized*, survive reloads, and retry automatically |
+| Data at rest | `client/src/privacy/vault.js`: optional "remember on this device", AES-256-GCM with a **non-extractable** key in IndexedDB; raw statements are never stored. The HMAC pseudonym key is non-extractable too |
 | Proof | Privacy Ledger (`ledger.js`, fetch interceptor) + Server's-eye view with breach simulation |
 
 ## Run locally
@@ -60,6 +61,15 @@ Sample files in `client/public/samples/`:
 
 Regenerate the PDF with `npm run sample:pdf -w client`.
 
+## Tests
+
+An end-to-end test drives real Chrome against the production build. It checks the service worker, offline load, offline PDF parsing, the persistent queue, auto-flush on reconnect, retry after a network failure, the encrypted vault, and that the server holds no raw identifiers.
+
+```bash
+npm run build && npm start      # terminal 1
+npm run test:e2e                # terminal 2 → 18/18 passed
+```
+
 ## Deploy (Render, free)
 
 The repo includes a [`render.yaml`](render.yaml) blueprint: one Node web service that builds the React app and serves it from Express (same origin, so no CORS, and the CSP can lock `connect-src` to `'self'`).
@@ -80,13 +90,11 @@ Notes:
 
 ## Tech stack
 
-React 18 · Vite · Tailwind CSS · pdf.js · Web Workers · WebCrypto · Node.js · Express · SQLite (`node:sqlite`)
+React 18 · Vite · Tailwind CSS · pdf.js · Web Workers · WebCrypto · Dexie (IndexedDB) · Workbox service worker · Node.js · Express · SQLite (`node:sqlite`) · Playwright (e2e)
 
 ## Roadmap
 
-- OCR for scanned statements (tesseract.js)
 - Transformers.js NER for free-text PII
-- Dexie/IndexedDB + Workbox service worker for full offline-first
-- Encrypted local vault (AES-GCM)
+- OCR for scanned statements (tesseract.js)
 
 All demo data (names, Aadhaar, PAN, accounts, lenders) is fictional.
