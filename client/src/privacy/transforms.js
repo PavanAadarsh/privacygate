@@ -66,6 +66,7 @@ export function laplaceNoise(sensitivity, epsilon) {
   return -(sensitivity / epsilon) * Math.sign(u) * Math.log(1 - 2 * Math.abs(u));
 }
 export const SAVINGS_EPSILON = 1.0;
+export const SAVINGS_SENSITIVITY = 0.05;
 
 // Build the minimized payload plus a human-readable trail of every transformation.
 export async function buildMinimalPayload({ form, features, age, foir }) {
@@ -93,9 +94,10 @@ export async function buildMinimalPayload({ form, features, age, foir }) {
   const purpose = purposeCategory(form.purpose);
   if (form.purpose) add('purpose', form.purpose, purpose, 'derive', 'free text → category, classified on-device');
 
-  const noisy = features.savingsRate + laplaceNoise(0.05, SAVINGS_EPSILON);
-  const savingsRate = Math.round(Math.min(1, Math.max(0, noisy)) * 20) / 20;
-  add('savingsRate', features.savingsRate, savingsRate, 'noise + round', `Laplace noise, ε=${SAVINGS_EPSILON}`);
+  // Noise is fixed per statement (drawn once at analysis time), so repeated requests can't be averaged.
+  const noise = features.savingsNoise ?? laplaceNoise(SAVINGS_SENSITIVITY, SAVINGS_EPSILON);
+  const savingsRate = Math.round(Math.min(1, Math.max(0, features.savingsRate + noise)) * 20) / 20;
+  add('savingsRate', features.savingsRate, savingsRate, 'noise + round', `Laplace noise, ε=${SAVINGS_EPSILON}, fixed per statement`);
 
   for (const f of ['fullName', 'aadhaar', 'phone', 'email', 'address', 'employer']) {
     if (form[f]) add(f, form[f], null, 'redact', 'never transmitted');

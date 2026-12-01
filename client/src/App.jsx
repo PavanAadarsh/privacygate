@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { classifyForm } from './privacy/classifier.js';
 import { planAll, deviceContext } from './privacy/policy.js';
-import { ageFromDob, buildMinimalPayload, regionFromPincode } from './privacy/transforms.js';
+import { ageFromDob, buildMinimalPayload, regionFromPincode, laplaceNoise, SAVINGS_EPSILON, SAVINGS_SENSITIVITY } from './privacy/transforms.js';
 import { rankOffers } from './privacy/ranking.js';
 import { record } from './privacy/ledger.js';
 import { enqueue, flush, queueSize } from './privacy/offlineQueue.js';
@@ -144,7 +144,9 @@ export default function App() {
     workerRef.current = worker;
     worker.onmessage = (e) => {
       setAnalyzing(false);
-      if (e.data.ok) setFeatures(e.data.features);
+      // Differential-privacy noise is drawn ONCE per analysed statement and reused for every request,
+      // so a server can't average repeated queries to strip it off.
+      if (e.data.ok) setFeatures({ ...e.data.features, savingsNoise: laplaceNoise(SAVINGS_SENSITIVITY, SAVINGS_EPSILON) });
       else setAnalysisError(e.data.error);
       worker.terminate();
     };
@@ -230,6 +232,7 @@ export default function App() {
   const checkEligibility = async () => {
     setError(null);
     if (!features) return setError('Analyse a bank statement first.');
+    if (!features.monthlyIncome) return setError('No income found in this statement, so eligibility cannot be computed.');
     if (age == null || !form.pincode || !form.loanAmount) return setError('Fill date of birth, pincode and loan amount.');
     setBusy(true);
     try {

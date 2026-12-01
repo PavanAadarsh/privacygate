@@ -34,15 +34,24 @@ function analyze({ text, rows: given, extraText }) {
   const months = {};
   for (const r of rows) {
     const m = r.date.slice(0, 7);
-    months[m] ??= { salary: 0, emi: 0, credits: 0, debits: 0 };
+    months[m] ??= { salary: 0, emi: 0, credits: 0, debits: 0, maxCredit: 0 };
     const mo = months[m];
     mo.credits += r.credit;
     mo.debits += r.debit;
-    if (r.credit && /SALARY|PAYROLL|SAL CR/i.test(r.desc)) mo.salary += r.credit;
-    if (r.debit && /EMI|LOAN/i.test(r.desc)) mo.emi += r.debit;
+    mo.maxCredit = Math.max(mo.maxCredit, r.credit);
+    if (r.credit && /SALARY|SALARIES|PAYROLL|SAL CR|\bSAL\b|WAGES|STIPEND/i.test(r.desc)) mo.salary += r.credit;
+    if (r.debit && /EMI|LOAN/i.test(r.desc)) mo.emi += r.debit; // not NACH: SIPs and insurance use it too
   }
   const list = Object.values(months);
-  const salaries = list.map((m) => m.salary).filter((s) => s > 0);
+  let salaries = list.map((m) => m.salary).filter((s) => s > 0);
+  let incomeSource = 'salary-labelled credits';
+  // Many banks don't write "SALARY" (e.g. "NEFT CR-ACME TECH"). Fall back to each month's
+  // largest credit, which for a salaried account is almost always the pay credit.
+  if (!salaries.length) {
+    salaries = list.map((m) => m.maxCredit).filter((s) => s > 0);
+    incomeSource = 'largest monthly credit (no salary label found)';
+  }
+  if (!salaries.length) throw new Error('No income credits found in this statement.');
   const monthlyIncome = Math.round(mean(salaries));
   const cv = salaries.length > 1 ? stdev(salaries) / mean(salaries) : 1;
   const stability = cv < 0.05 ? 'A' : cv < 0.15 ? 'B' : cv < 0.3 ? 'C' : 'D';
@@ -61,6 +70,7 @@ function analyze({ text, rows: given, extraText }) {
     rowsParsed: rows.length,
     monthsCovered: list.length,
     monthlyIncome,
+    incomeSource,
     incomeCv: Number(cv.toFixed(3)),
     stability,
     statementEmi,

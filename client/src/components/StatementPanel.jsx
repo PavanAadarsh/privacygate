@@ -74,6 +74,9 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
             <Stat k="Bounced payments" v={features.bounces} />
             <Stat k="Analysed" v={`${features.rowsParsed} txns · ${features.ms} ms`} />
           </div>
+          {features.incomeSource && features.incomeSource !== 'salary-labelled credits' && (
+            <p className="text-[11px] text-amber-300">Income estimated from the {features.incomeSource}.</p>
+          )}
           {Object.keys(features.pii).length > 0 && (
             <div className="rounded-md border border-rose-500/30 bg-rose-500/5 p-2.5">
               <p className="text-xs font-semibold text-rose-300">Sensitive data found inside the statement</p>

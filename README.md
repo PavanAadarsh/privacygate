@@ -12,8 +12,8 @@ Built for **SpectoV National Hackathon 2026, Track 2 (Web Development), challeng
 
 | | Traditional app | PrivacyGate |
 |---|---|---|
-| Data sent | 11.0 KB (profile + 2-page PDF statement) | **182 B** |
-| Reduction | | **98.4%** |
+| Data sent | 11.1 KB (profile + 2-page PDF statement) | **210 B** (10 coarse fields) |
+| Reduction | | **98.2%** |
 | Raw PII transmitted | Aadhaar, PAN, phone, 24 UPI IDs, 12 account numbers… | **0** |
 | Works offline | No | **Yes** (queued already minimized) |
 
@@ -36,7 +36,7 @@ Form + statement ──► Sensitive-data classifier ──► Computation class
 | Local computation | `client/src/privacy/pdfStatement.js`: PDF statements parsed in-browser with pdf.js (lazy-loaded, password-protected PDFs unlocked locally); `client/src/workers/analyze.worker.js`: income/EMI/stability/savings analysis in a Web Worker |
 | Remote computation | `server/index.js` `/api/eligibility`: lender-catalogue matching on bands; `/api/market-rates` |
 | Automatic execution decisions | `client/src/privacy/policy.js`: per-computation LOCAL/HYBRID/REMOTE with reasons, device-aware |
-| Data minimization | `client/src/privacy/transforms.js`: bands, HMAC pseudonym (device-only key), Laplace noise (ε=1), redaction; free-text loan purpose → category only (e.g. `medical`); server enforces a strict schema and rejects PII |
+| Data minimization | `client/src/privacy/transforms.js`: bands, HMAC pseudonym (device-only key), Laplace noise (ε=1, drawn once per statement so repeated requests can't be averaged), redaction; free-text loan purpose → category only (e.g. `medical`); server enforces a strict schema and rejects PII |
 | Results without raw-data transmission | `client/src/privacy/ranking.js`: server returns bucket candidates; exact eligibility and EMI computed locally |
 | Restricted connectivity | `client/src/sw.js`: service worker precaches the whole app (incl. pdf.js), so it loads and parses PDFs with no network. `client/src/privacy/offlineQueue.js`: requests made offline **or that fail mid-flight** are queued in IndexedDB *already minimized*, survive reloads, and retry automatically |
 | Data at rest | `client/src/privacy/vault.js`: optional "remember on this device", AES-256-GCM with a **non-extractable** key in IndexedDB; raw statements are never stored. The HMAC pseudonym key is non-extractable too |
@@ -67,7 +67,7 @@ An end-to-end test drives real Chrome against the production build. It checks th
 
 ```bash
 npm run build && npm start      # terminal 1
-npm run test:e2e                # terminal 2 → offline 18/18, AI 11/11
+npm run test:e2e                # terminal 2 → offline 18/18, AI 14/14
 ```
 
 The AI suite checks that the model loads in the browser, detects names/places/organisations in free text, that only the purpose *category* reaches the server, and that the page makes **zero requests to any third-party origin**.
