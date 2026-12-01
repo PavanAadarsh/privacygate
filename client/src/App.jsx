@@ -36,7 +36,8 @@ const byteSize = (s) => new Blob([s]).size;
 export default function App() {
   const [tab, setTab] = useState('device');
   const [form, setForm] = useState(EMPTY);
-  const [statement, setStatement] = useState(null); // { name, bytes, text }
+  const [statement, setStatement] = useState(null); // { name, bytes, kind, pages? }
+  const [lockedPdf, setLockedPdf] = useState(null); // { name, buffer, message } while awaiting a password
   const [features, setFeatures] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState(null);
@@ -68,8 +69,7 @@ export default function App() {
   const obligations = features ? features.statementEmi + (Number(form.otherEmi) || 0) : null;
   const foir = features?.monthlyIncome ? obligations / features.monthlyIncome : null;
 
-  const analyze = useCallback((name, text) => {
-    setStatement({ name, bytes: byteSize(text), text });
+  const runWorker = useCallback((msg) => {
     setAnalyzing(true);
     setAnalysisError(null);
     workerRef.current?.terminate();
@@ -81,13 +81,44 @@ export default function App() {
       else setAnalysisError(e.data.error);
       worker.terminate();
     };
-    worker.postMessage({ text });
+    worker.postMessage(msg);
   }, []);
 
-  const loadSampleStatement = async () => {
-    // Loading a bundled asset from our own origin is not user data leaving the device.
-    const res = await fetch('/samples/statement.csv', { pgSilent: true });
-    analyze('sample-statement.csv', await res.text());
+  const analyzeCsv = useCallback((name, text) => {
+    setLockedPdf(null);
+    setStatement({ name, bytes: byteSize(text), kind: 'CSV' });
+    runWorker({ text });
+  }, [runWorker]);
+
+  // PDF bytes stay in memory; pdf.js extracts text locally, then our worker computes features.
+  const analyzePdf = useCallback(async (name, buffer, password) => {
+    setStatement({ name, bytes: buffer.byteLength, kind: 'PDF' });
+    setAnalyzing(true);
+    setAnalysisError(null);
+    try {
+      const { extractPdfStatement } = await import('./privacy/pdfStatement.js');
+      const { rows, otherText, pages } = await extractPdfStatement(buffer, password);
+      setLockedPdf(null);
+      setStatement({ name, bytes: buffer.byteLength, kind: 'PDF', pages });
+      runWorker({ rows, extraText: otherText });
+    } catch (e) {
+      setAnalyzing(false);
+      if (e.needsPassword) setLockedPdf({ name, buffer, message: e.message });
+      else { setLockedPdf(null); setAnalysisError(e.message); }
+    }
+  }, [runWorker]);
+
+  const onFile = async (file) => {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (isPdf) analyzePdf(file.name, await file.arrayBuffer());
+    else analyzeCsv(file.name, await file.text());
+  };
+
+  // Loading a bundled asset from our own origin is not user data leaving the device.
+  const loadSample = async (kind) => {
+    const res = await fetch(`/samples/statement.${kind}`, { pgSilent: true });
+    if (kind === 'pdf') analyzePdf('sample-statement.pdf', await res.arrayBuffer());
+    else analyzeCsv('sample-statement.csv', await res.text());
   };
 
   // ---------- remote / hybrid computation ----------
@@ -211,8 +242,10 @@ export default function App() {
                 analyzing={analyzing}
                 error={analysisError}
                 fileInfo={statement}
-                onFile={async (file) => analyze(file.name, await file.text())}
-                onSample={loadSampleStatement}
+                onFile={onFile}
+                onSample={loadSample}
+                lockedPdf={lockedPdf}
+                onPassword={(pw) => lockedPdf && analyzePdf(lockedPdf.name, lockedPdf.buffer, pw)}
               />
             </div>
             <div className="space-y-4 lg:col-span-4">

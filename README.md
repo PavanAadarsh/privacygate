@@ -12,8 +12,8 @@ Built for **SpectoV National Hackathon 2026, Track 2 (Web Development), challeng
 
 | | Traditional app | PrivacyGate |
 |---|---|---|
-| Data sent | 4.2 KB (profile + full statement) | **182 B** |
-| Reduction | | **95.8%** |
+| Data sent | 11.0 KB (profile + 2-page PDF statement) | **182 B** |
+| Reduction | | **98.4%** |
 | Raw PII transmitted | Aadhaar, PAN, phone, 24 UPI IDs, 12 account numbers… | **0** |
 | Works offline | No | **Yes** (queued already minimized) |
 
@@ -33,7 +33,7 @@ Form + statement ──► Sensitive-data classifier ──► Computation class
 | Requirement | Implementation |
 |---|---|
 | Sensitive-data classification | `client/src/privacy/classifier.js`: 4 tiers, schema + regex/checksum content scan (Aadhaar Verhoeff, card Luhn, PAN, IFSC, UPI, phone, account no.) |
-| Local computation | `client/src/workers/analyze.worker.js`: statement parsing and income/EMI/stability/savings analysis in a Web Worker |
+| Local computation | `client/src/privacy/pdfStatement.js`: PDF statements parsed in-browser with pdf.js (lazy-loaded, password-protected PDFs unlocked locally); `client/src/workers/analyze.worker.js`: income/EMI/stability/savings analysis in a Web Worker |
 | Remote computation | `server/index.js` `/api/eligibility`: lender-catalogue matching on bands; `/api/market-rates` |
 | Automatic execution decisions | `client/src/privacy/policy.js`: per-computation LOCAL/HYBRID/REMOTE with reasons, device-aware |
 | Data minimization | `client/src/privacy/transforms.js`: bands, HMAC pseudonym (device-only key), Laplace noise (ε=1), redaction; server enforces a strict schema and rejects PII |
@@ -50,15 +50,23 @@ npm install
 npm run dev        # API on :4000, app on http://localhost:5173
 ```
 
-Click **Load sample** → **Use sample statement** → **Check eligibility privately**, then open **Server's-eye view**.
+Click **Load sample** → **Sample PDF** → **Check eligibility privately**, then open **Server's-eye view**.
+
+Sample files in `client/public/samples/`:
+
+- `statement.pdf`: 2-page fictional bank statement
+- `statement-locked.pdf`: the same, password-protected (password `ANAN1994`), to demo local unlocking
+- `statement.csv`: the same data as CSV
+
+Regenerate the PDF with `npm run sample:pdf -w client`.
 
 ## Tech stack
 
-React 18 · Vite · Tailwind CSS · Web Workers · WebCrypto · Node.js · Express · SQLite (`node:sqlite`)
+React 18 · Vite · Tailwind CSS · pdf.js · Web Workers · WebCrypto · Node.js · Express · SQLite (`node:sqlite`)
 
 ## Roadmap
 
-- PDF statements via pdf.js (+ tesseract.js OCR)
+- OCR for scanned statements (tesseract.js)
 - Transformers.js NER for free-text PII
 - Dexie/IndexedDB + Workbox service worker for full offline-first
 - Encrypted local vault (AES-GCM)

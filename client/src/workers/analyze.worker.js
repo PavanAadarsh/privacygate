@@ -25,9 +25,12 @@ function parseCsv(text) {
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
 const stdev = (xs) => Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)));
 
-function analyze(text) {
+// Accepts either raw CSV text or rows already extracted from a PDF.
+// `extraText` is non-transaction text (e.g. a PDF header) scanned for PII only.
+function analyze({ text, rows: given, extraText }) {
   const t0 = performance.now();
-  const rows = parseCsv(text);
+  const rows = given ?? parseCsv(text);
+  if (!rows.length) throw new Error('No transactions found');
   const months = {};
   for (const r of rows) {
     const m = r.date.slice(0, 7);
@@ -52,6 +55,7 @@ function analyze(text) {
   // PII hiding inside the statement text: counted here, never transmitted.
   const pii = {};
   for (const r of rows) for (const d of scanText(r.desc)) pii[d.type] = (pii[d.type] ?? 0) + 1;
+  for (const d of scanText(extraText)) pii[d.type] = (pii[d.type] ?? 0) + 1;
 
   return {
     rowsParsed: rows.length,
@@ -69,7 +73,7 @@ function analyze(text) {
 
 self.onmessage = (e) => {
   try {
-    self.postMessage({ ok: true, features: analyze(e.data.text) });
+    self.postMessage({ ok: true, features: analyze(e.data) });
   } catch (err) {
     self.postMessage({ ok: false, error: err.message });
   }

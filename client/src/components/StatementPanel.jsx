@@ -1,27 +1,70 @@
+import { useState } from 'react';
 import { Card, TierBadge, inr, fmtBytes } from './ui.jsx';
 
-export default function StatementPanel({ features, analyzing, error, fileInfo, onFile, onSample }) {
+export default function StatementPanel({ features, analyzing, error, fileInfo, onFile, onSample, lockedPdf, onPassword }) {
+  const [password, setPassword] = useState('');
+  const submitPassword = (e) => {
+    e.preventDefault();
+    onPassword(password);
+    setPassword('');
+  };
+
   return (
     <Card
       title="2 · Bank statement"
-      subtitle="Parsed in a Web Worker on this device. Never uploaded."
+      subtitle="PDF or CSV, parsed on this device (pdf.js + Web Worker). Never uploaded."
       right={<TierBadge tier="CRITICAL" />}
     >
       <div className="flex flex-wrap gap-2">
         <label className="cursor-pointer rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-white">
-          Upload CSV
-          <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
+          Upload PDF / CSV
+          <input
+            type="file"
+            accept=".pdf,application/pdf,.csv,text/csv"
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files[0]) onFile(e.target.files[0]);
+              e.target.value = '';
+            }}
+          />
         </label>
-        <button onClick={onSample} className="rounded-md bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700">
-          Use sample statement
+        <button onClick={() => onSample('pdf')} className="rounded-md bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700">
+          Sample PDF
+        </button>
+        <button onClick={() => onSample('csv')} className="rounded-md bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700">
+          Sample CSV
         </button>
       </div>
 
-      {fileInfo && <p className="mono mt-2 text-[11px] text-zinc-500">{fileInfo.name} · {fmtBytes(fileInfo.bytes)} · stays in memory</p>}
+      {fileInfo && (
+        <p className="mono mt-2 text-[11px] text-zinc-500">
+          {fileInfo.name} · {fileInfo.kind}
+          {fileInfo.pages ? ` · ${fileInfo.pages} pages` : ''} · {fmtBytes(fileInfo.bytes)} · stays in memory
+        </p>
+      )}
+
+      {lockedPdf && (
+        <form onSubmit={submitPassword} className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5">
+          <p className="text-xs text-amber-300">🔐 {lockedPdf.message}</p>
+          <p className="mt-0.5 text-[11px] text-zinc-500">The password is used only in this browser to unlock the file.</p>
+          <div className="mt-2 flex gap-2">
+            <input
+              type="password"
+              autoComplete="off"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Statement password"
+              className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm text-zinc-100"
+            />
+            <button className="rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-900">Unlock</button>
+          </div>
+        </form>
+      )}
+
       {analyzing && <p className="mt-3 text-xs text-zinc-400">Analysing locally…</p>}
       {error && <p className="mt-3 text-xs text-rose-300">{error}</p>}
 
-      {features && (
+      {features && !analyzing && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-2 text-xs">
             <Stat k="Avg monthly salary" v={inr(features.monthlyIncome)} />
