@@ -1,5 +1,5 @@
 import { maskValue } from '../privacy/classifier.js';
-import { Card, Pill, inr, GHOST } from './ui.jsx';
+import { Card, Pill, inr, GHOST, EMPTY } from './ui.jsx';
 
 const METHOD_STYLE = {
   tokenize: 'text-violet-300',
@@ -10,10 +10,10 @@ const METHOD_STYLE = {
 };
 
 export function TransformTrail({ trail }) {
-  if (!trail) return null;
   return (
     <Card id="sent" title="4 · What gets sent">
-      <div className="overflow-x-auto"><table className="w-full text-[11px]">
+      {!trail && <p className={EMPTY}>Run an eligibility check to see each value next to what is actually sent</p>}
+      {trail && <div className="overflow-x-auto"><table className="w-full text-[11px]">
         <tbody>
           {trail.map((t) => (
             <tr key={t.field} className="border-t border-zinc-800 first:border-0">
@@ -24,13 +24,19 @@ export function TransformTrail({ trail }) {
             </tr>
           ))}
         </tbody>
-      </table></div>
+      </table></div>}
     </Card>
   );
 }
 
 export function Offers({ result }) {
-  if (!result) return null;
+  if (!result) {
+    return (
+      <Card id="offers" title="5 · Your offers">
+        <p className={EMPTY}>Run an eligibility check to see matching offers</p>
+      </Card>
+    );
+  }
   const eligible = result.ranked.filter((o) => o.eligible).length;
   return (
     <Card

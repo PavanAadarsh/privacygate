@@ -324,7 +324,7 @@ export default function App() {
         <Menu
           tab={tab}
           setTab={setTab}
-          available={new Set(['profile', 'statement', 'execution', 'ledger', 'server', ...(minimal ? ['sent'] : []), ...(result ? ['offers'] : [])])}
+          available={new Set(['profile', 'statement', 'execution', 'sent', 'offers', 'ledger', 'server'])}
         />
       </header>
 
