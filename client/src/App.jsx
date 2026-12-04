@@ -329,8 +329,10 @@ export default function App() {
 
       <main className="mx-auto max-w-7xl px-4 py-5">
         {tab === 'device' ? (
+          // One main column in menu order (1-5), so scrolling and the menu move together;
+          // the Privacy Ledger stays visible as a sticky sidebar.
           <div className="grid gap-4 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-4">
+            <div className="space-y-4 lg:col-span-8">
               <VaultPanel remember={remember} onToggle={toggleRemember} vault={vault} onForget={forgetDevice} />
               <ApplicantForm form={form} setForm={setForm} classes={classes} aiStatus={aiStatus} onSample={() => setForm(SAMPLE)} />
               <StatementPanel
@@ -343,9 +345,6 @@ export default function App() {
                 lockedPdf={lockedPdf}
                 onPassword={(pw) => lockedPdf && analyzePdf(lockedPdf.name, lockedPdf.buffer, pw)}
               />
-            </div>
-            <div className="space-y-4 lg:col-span-4">
-              <ExecutionMap plan={plan} values={values} device={device} />
               <button
                 onClick={checkEligibility}
                 disabled={busy}
@@ -354,11 +353,12 @@ export default function App() {
                 $ {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
               </button>
               {error && <p className="text-xs text-rose-300">{error}</p>}
+              <ExecutionMap plan={plan} values={values} device={device} />
               <TransformTrail trail={minimal?.trail} />
               <Offers result={result} />
             </div>
             <div className="lg:col-span-4">
-              <div className="lg:sticky lg:top-28">
+              <div className="lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
                 <LedgerPanel />
               </div>
             </div>

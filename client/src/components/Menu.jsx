@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Terminal-style menu: click an item or press its number key to jump to that section.
 export const MENU = [
@@ -11,8 +11,27 @@ export const MENU = [
   ['server', "Server's-eye view"],
 ];
 
+// The section being read: the last one whose top has passed a reading line a third of the way
+// down the screen (below the sticky header). At the very bottom of the page, the last section on
+// screen. The Ledger is skipped while it is a sticky sidebar (desktop), since it is always visible.
+function sectionInView() {
+  const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+  const line = headerBottom + (window.innerHeight - headerBottom) / 3;
+  const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  let current = null;
+  for (const [id] of MENU) {
+    const el = document.getElementById(id);
+    if (!el || getComputedStyle(el.parentElement).position === 'sticky') continue;
+    const top = el.getBoundingClientRect().top;
+    if (top <= line || (atBottom && top < window.innerHeight)) current = id;
+  }
+  return current ?? 'profile';
+}
+
 export default function Menu({ tab, setTab, available }) {
   const [active, setActive] = useState('profile');
+  // After a menu jump, keep the picked item highlighted until the user scrolls by themselves.
+  const locked = useRef(false);
 
   const go = (id) => {
     if (!available.has(id)) return;
@@ -22,10 +41,38 @@ export default function Menu({ tab, setTab, available }) {
       return;
     }
     setTab('device');
+    locked.current = true;
+    setActive(id);
     // Wait a frame so the device view is mounted before scrolling to the section.
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    setActive(id);
   };
+
+  // Follow the page as the user scrolls.
+  useEffect(() => {
+    if (tab !== 'device') return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (locked.current) return;
+      const id = sectionInView();
+      if (id) setActive(id);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const unlock = (e) => {
+      if (e.type === 'keydown' && !/^(Arrow|Page|Home|End| )/.test(e.key)) return;
+      locked.current = false;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    for (const ev of ['wheel', 'touchstart', 'mousedown', 'keydown']) window.addEventListener(ev, unlock, { passive: true });
+    update();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      for (const ev of ['wheel', 'touchstart', 'mousedown', 'keydown']) window.removeEventListener(ev, unlock);
+    };
+  }, [tab]);
 
   // Number keys 1-7 jump to sections, unless the user is typing in a field.
   useEffect(() => {
