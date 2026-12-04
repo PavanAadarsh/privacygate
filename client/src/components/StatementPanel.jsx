@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, TierBadge, inr, fmtBytes, BTN, BTN_PRIMARY, GHOST } from './ui.jsx';
+import { Card, TierBadge, inr, fmtBytes, BTN, BTN_PRIMARY, GHOST, EMPTY, tagName } from './ui.jsx';
 
 export default function StatementPanel({ features, analyzing, error, fileInfo, onFile, onSample, lockedPdf, onPassword }) {
   const [password, setPassword] = useState('');
@@ -60,7 +60,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
         </form>
       )}
 
-      {analyzing && <p className="mt-3 text-xs text-zinc-400">Analysing locally…</p>}
+      {analyzing && <p className={`mt-3 ${EMPTY}`}>Analysing on this device…</p>}
       {error && <p className="mt-3 text-xs text-rose-300">{error}</p>}
 
       {features && !analyzing && (
@@ -90,7 +90,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                 {Object.entries(features.pii).map(([type, n]) => (
                   <span key={type} className={`mono text-[11px] text-rose-300 ${GHOST}`}>
-                    {type} ×{n}
+                    {tagName(type)} ×{n}
                   </span>
                 ))}
               </div>
@@ -104,7 +104,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
 
 const Stat = ({ k, v }) => (
   <div>
-    <div className="text-[10px] uppercase tracking-wide text-zinc-500">{k}</div>
+    <div className="text-[11px] uppercase tracking-wide text-zinc-500">{k}</div>
     <div className="mono mt-0.5 text-zinc-100">{v}</div>
   </div>
 );

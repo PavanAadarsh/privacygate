@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { subscribe } from '../privacy/ledger.js';
-import { Card, fmtBytes } from './ui.jsx';
+import { Card, fmtBytes, EMPTY } from './ui.jsx';
 
 export default function LedgerPanel() {
   const [entries, setEntries] = useState([]);
@@ -15,7 +15,7 @@ export default function LedgerPanel() {
   const pii = entries.reduce((a, e) => a + e.piiDetected.length, 0);
 
   return (
-    <Card id="ledger" title="Privacy Ledger">
+    <Card id="ledger" title="6 · Privacy ledger">
       <div className="grid grid-cols-2 gap-2">
         <Big label="Traditional app would send" value={fmtBytes(baseline)} tone="text-rose-300" />
         <Big label="PrivacyGate sent" value={fmtBytes(sent)} tone="text-emerald-300" />
@@ -24,7 +24,7 @@ export default function LedgerPanel() {
       </div>
 
       <ul className="mt-3 space-y-1.5">
-        {entries.length === 0 && <li className="text-xs text-zinc-500">No network requests yet.</li>}
+        {entries.length === 0 && <li className={EMPTY}>No requests sent yet</li>}
         {entries.map((e) => (
           <li key={e.id} className="border border-zinc-800">
             <button onClick={() => setOpen(open === e.id ? null : e.id)} className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left">
@@ -32,7 +32,7 @@ export default function LedgerPanel() {
                 <span className="mono block truncate text-[11px] text-zinc-200">
                   {e.method} {e.url}
                 </span>
-                <span className="text-[10px] text-zinc-500">
+                <span className="text-[11px] text-zinc-500">
                   {e.at} · {e.label} · {e.status}
                 </span>
               </span>
@@ -42,7 +42,7 @@ export default function LedgerPanel() {
               </span>
             </button>
             {open === e.id && (
-              <pre className="mono max-h-52 overflow-auto border-t border-zinc-800 p-2.5 text-[10px] text-zinc-300">
+              <pre className="mono max-h-52 overflow-auto border-t border-zinc-800 p-2.5 text-[11px] text-zinc-300">
                 {e.body ? JSON.stringify(JSON.parse(e.body), null, 2) : '(no body: no user data)'}
               </pre>
             )}
@@ -55,7 +55,7 @@ export default function LedgerPanel() {
 
 const Big = ({ label, value, tone }) => (
   <div className="py-1">
-    <div className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</div>
+    <div className="text-[11px] uppercase tracking-wide text-zinc-500">{label}</div>
     <div className={`mono mt-0.5 text-lg font-semibold ${tone}`}>{value}</div>
   </div>
 );

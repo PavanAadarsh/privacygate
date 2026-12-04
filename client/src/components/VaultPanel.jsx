@@ -15,7 +15,7 @@ export default function VaultPanel({ remember, onToggle, vault, onForget }) {
         )}
       </div>
       {vault && (
-        <div className="mono mt-2 text-[10px] text-zinc-500">
+        <div className="mono mt-2 text-[11px] text-zinc-500">
           {vault.restored && <div className="mb-1 text-emerald-300">Restored your session from the encrypted vault</div>}
           <div>
             encrypted · {fmtBytes(vault.bytes)} · saved {new Date(vault.savedAt).toLocaleTimeString()}

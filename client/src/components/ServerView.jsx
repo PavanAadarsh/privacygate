@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Card, BTN } from './ui.jsx';
+import { Card, Pill, BTN, EMPTY } from './ui.jsx';
 
 // Plays the role of someone with full access to the backend database (an admin, or an attacker after a breach).
 // Requests here are marked pgSilent: this console is not the applicant's device.
@@ -35,21 +35,21 @@ export default function ServerView({ form }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <Card title="Breach simulation" className="lg:col-span-1">
+      <Card title="7 · Breach simulation" className="lg:col-span-1">
         <ul className="space-y-1.5">
           {hits.map(([k, found]) => (
             <li key={k} className="flex items-center justify-between text-xs">
               <span className="text-zinc-300">{k}</span>
-              <span className={found ? 'text-rose-300' : 'text-emerald-300'}>{found ? '✗ exposed' : '✓ not stored'}</span>
+              <Pill className={found ? 'text-rose-300' : 'text-emerald-400'}>{found ? 'exposed' : 'not stored'}</Pill>
             </li>
           ))}
         </ul>
         {data && (
-          <div className="mono mt-3 space-y-1 text-[11px] text-zinc-400">
-            <div>records: {data.stats.total}</div>
-            <div>distinct pseudonyms: {data.stats.pseudonyms}</div>
-            <div>avg record size: {Math.round(data.stats.avgBytes)} B</div>
-            <div>columns: {data.columns.join(', ')}</div>
+          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <Stat k="Records" v={data.stats.total} />
+            <Stat k="Distinct pseudonyms" v={data.stats.pseudonyms} />
+            <Stat k="Avg record size" v={`${Math.round(data.stats.avgBytes)} B`} />
+            <Stat k="Columns" v={data.columns.length} />
           </div>
         )}
         <div className="mt-3 flex gap-2">
@@ -58,9 +58,9 @@ export default function ServerView({ form }) {
         </div>
       </Card>
 
-      <Card title="Server database (everything it stores)" className="lg:col-span-2">
+      <Card title="7 · Server database" subtitle="Everything the server stores" className="lg:col-span-2">
         {error && <p className="text-xs text-rose-300">{error}</p>}
-        {data?.rows.length === 0 && <p className="text-xs text-zinc-500">No records yet. Run an eligibility check first.</p>}
+        {data?.rows.length === 0 && <p className={EMPTY}>No records yet · run an eligibility check first</p>}
         <div className="overflow-x-auto">
           <table className="mono w-full text-[11px]">
             <thead className="text-zinc-500">
@@ -83,3 +83,10 @@ export default function ServerView({ form }) {
     </div>
   );
 }
+
+const Stat = ({ k, v }) => (
+  <div>
+    <div className="text-[11px] uppercase tracking-wide text-zinc-500">{k}</div>
+    <div className="mono mt-0.5 text-zinc-100">{v}</div>
+  </div>
+);

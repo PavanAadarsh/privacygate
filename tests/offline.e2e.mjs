@@ -11,6 +11,8 @@ const ctx = await browser.newContext();
 const page = await ctx.newPage();
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+// Only present once real results are shown (the menu also says "Your offers", so match the results line).
+const OFFERS = /eligible · ranked on this device/;
 const has = (text, timeout = 8000) => page.getByText(text).first().waitFor({ timeout }).then(() => true, () => false);
 
 await fetch(`${URL}/api/server-view`, { method: 'DELETE' });
@@ -25,7 +27,7 @@ await page.getByRole('button', { name: 'Load sample' }).click();
 await page.getByRole('button', { name: 'Sample PDF' }).click();
 log(await has('AVG MONTHLY SALARY'), 'PDF analysed');
 await page.getByRole('button', { name: /Check eligibility privately/ }).click();
-log(await has('Your offers'), 'online eligibility check returned offers');
+log(await has(OFFERS), 'online eligibility check returned offers');
 await page.waitForTimeout(1200); // debounce for vault save
 
 // 2. Vault holds ciphertext only
@@ -69,7 +71,7 @@ log(await has('1 queued'), 'queue survives reload (IndexedDB)');
 // 7. Back online: auto-flush
 await ctx.setOffline(false);
 await page.evaluate(() => window.dispatchEvent(new Event('online')));
-log(await has('Your offers', 12000), 'queue flushed automatically on reconnect');
+log(await has(OFFERS, 12000), 'queue flushed automatically on reconnect');
 await page.waitForTimeout(500);
 log(!(await page.getByText(/\d queued/).count()), 'queue empty after flush');
 

@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 // Terminal-style menu: click an item or press its number key to jump to that section.
 export const MENU = [
   ['profile', 'Applicant'],
-  ['statement', 'Statement'],
-  ['execution', 'Execution'],
+  ['statement', 'Bank statement'],
+  ['execution', 'Execution map'],
   ['sent', 'What gets sent'],
-  ['offers', 'Offers'],
-  ['ledger', 'Ledger'],
+  ['offers', 'Your offers'],
+  ['ledger', 'Privacy ledger'],
   ['server', "Server's-eye view"],
 ];
 

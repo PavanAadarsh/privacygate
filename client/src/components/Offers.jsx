@@ -1,5 +1,5 @@
 import { maskValue } from '../privacy/classifier.js';
-import { Card, inr, GHOST } from './ui.jsx';
+import { Card, Pill, inr, GHOST } from './ui.jsx';
 
 const METHOD_STYLE = {
   tokenize: 'text-violet-300',
@@ -45,9 +45,9 @@ export function Offers({ result }) {
             className={`py-2 first:pt-0 last:pb-0 ${o.eligible ? '' : 'opacity-50'}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-100">
-                {o.eligible && i === 0 && '* '}
+              <span className="flex items-center gap-2 text-xs font-semibold text-zinc-100">
                 {o.lender} · {o.product}
+                {o.eligible && i === 0 && <Pill className="text-emerald-400">best match</Pill>}
               </span>
               <span className="mono text-xs text-zinc-200">{o.rate}%</span>
             </div>

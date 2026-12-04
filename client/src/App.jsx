@@ -353,7 +353,7 @@ export default function App() {
                 $ {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
               </button>
               {error && <p className="text-xs text-rose-300">{error}</p>}
-              <ExecutionMap plan={plan} values={values} device={device} />
+              <ExecutionMap plan={plan} values={values} />
               <TransformTrail trail={minimal?.trail} />
               <Offers result={result} />
             </div>

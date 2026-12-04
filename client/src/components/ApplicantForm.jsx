@@ -1,5 +1,5 @@
 import { FIELD_SCHEMA } from '../privacy/classifier.js';
-import { Card, TIER_STYLE, BTN, GHOST } from './ui.jsx';
+import { Card, TIER_STYLE, BTN, GHOST, tagName } from './ui.jsx';
 
 const WIDE = new Set(['fullName', 'address', 'purpose']);
 const FIELDS = [
@@ -41,7 +41,7 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
   return (
     <Card
       id="profile"
-      title="1 · Applicant profile"
+      title="1 · Applicant"
       right={
         <div className="flex flex-col items-end gap-1.5">
           <button onClick={onSample} className={BTN}>
@@ -75,7 +75,7 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
                 {ghost(c, type === 'textarea' ? 'right-2.5 top-1.5' : type === 'select' ? 'right-9 top-1/2 -translate-y-1/2' : undefined)}
               </span>
               {(aiHits.length > 0 || health || (c?.escalated && ruleHits.length > 0)) && (
-                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px]">
+                <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
                   {aiHits.map((d, i) => (
                     <span key={i} className={`${GHOST} ${TIER_STYLE[d.tier]}`} title={`Found by the on-device AI model, ${(d.score * 100).toFixed(0)}% confidence`}>
                       {d.label} “{d.text}”
@@ -85,7 +85,7 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
                   {c?.escalated &&
                     ruleHits.map((d, i) => (
                       <span key={`r${i}`} className={`${GHOST} ${TIER_STYLE[d.tier]}`}>
-                        {d.type.replace('_', ' ')}
+                        {tagName(d.type)}
                       </span>
                     ))}
                 </span>

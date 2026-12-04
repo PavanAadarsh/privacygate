@@ -15,6 +15,15 @@ export const MODE_STYLE = {
 // "Ghost" text: faded, italic, lowercase. Used for every coloured tag (tiers, modes, detections).
 export const GHOST = 'italic lowercase opacity-60';
 
+// Empty states and placeholders ("not run yet", "no records yet") all look the same.
+export const EMPTY = 'text-[11px] italic text-zinc-500';
+
+// Data-type tags read the same everywhere: UPI_ID / AI:PERSON -> "upi id" / "person".
+export const tagName = (type) => String(type).replace(/^AI:/, '').replace(/_/g, ' ').toLowerCase();
+
+// Tier names inside sentences match the ghost tags: "CRITICAL data" -> "critical data".
+export const quietTiers = (s) => String(s).replace(/\b(PUBLIC|PERSONAL|SENSITIVE|CRITICAL)\b/g, (m) => m.toLowerCase());
+
 export const BTN = 'border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:border-emerald-400 hover:text-emerald-400';
 export const BTN_PRIMARY = 'border border-emerald-400 bg-emerald-400 px-2.5 py-1 text-xs font-bold text-zinc-950 [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400';
 

@@ -12,6 +12,8 @@ const errors = [];
 const thirdParty = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 page.on('request', (r) => { if (!r.url().startsWith(URL)) thirdParty.push(r.url()); });
+// Only present once real results are shown (the menu also says "Your offers", so match the results line).
+const OFFERS = /eligible · ranked on this device/;
 const has = (text, timeout = 8000) => page.getByText(text).first().waitFor({ timeout }).then(() => true, () => false);
 
 await fetch(`${URL}/api/server-view`, { method: 'DELETE' });
@@ -29,7 +31,7 @@ log(await has('health information'), 'flags health information (special-category
 await page.getByRole('button', { name: 'Sample PDF' }).click();
 await has('AVG MONTHLY SALARY');
 await page.getByRole('button', { name: /Check eligibility privately/ }).click();
-log(await has('Your offers'), 'eligibility check still works');
+log(await has(OFFERS), 'eligibility check still works');
 const ledger = await page.locator('section', { hasText: 'Privacy Ledger' }).innerText();
 const pick = (label) => ledger.split('\n').map((s) => s.trim()).find((_, i, a) => a[i - 1]?.toUpperCase() === label);
 console.log(`      measured: traditional ${pick('TRADITIONAL APP WOULD SEND')} · sent ${pick('PRIVACYGATE SENT')} · reduction ${pick('DATA REDUCTION')} · raw PII ${pick('RAW PII TRANSMITTED')}`);
