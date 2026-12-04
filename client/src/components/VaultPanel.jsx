@@ -7,7 +7,7 @@ export default function VaultPanel({ remember, onToggle, vault, onForget }) {
         <label className="flex cursor-pointer items-start gap-2">
           <input type="checkbox" className="mt-0.5" checked={remember} onChange={(e) => onToggle(e.target.checked)} />
           <span>
-            <span className="block text-sm font-semibold text-zinc-100">🔐 Remember on this device</span>
+            <span className="block text-sm font-semibold text-zinc-100">Remember on this device</span>
             <span className="block text-[11px] text-zinc-500">
               Encrypted with AES-256-GCM. The key is non-extractable and never leaves this browser. Raw statements are never saved.
             </span>

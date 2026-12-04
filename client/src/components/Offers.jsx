@@ -45,7 +45,7 @@ export function Offers({ result }) {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-zinc-100">
-                {o.eligible && i === 0 && '⭐ '}
+                {o.eligible && i === 0 && '* '}
                 {o.lender} · {o.product}
               </span>
               <span className="mono text-xs text-zinc-200">{o.rate}%</span>

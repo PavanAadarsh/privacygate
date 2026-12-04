@@ -19,7 +19,7 @@ function AiBadge({ status }) {
   const tone = status.state === 'ready' ? 'text-emerald-300' : status.state === 'error' ? 'text-rose-300' : 'text-zinc-400';
   return (
     <span className={`mono whitespace-nowrap text-[10px] ${tone}`} title={status.error ?? 'bert-small-pii-detection, 29 MB, runs in a Web Worker'}>
-      🧠 {text}
+      [ai] {text}
     </span>
   );
 }
@@ -71,14 +71,14 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
                 <span className="mt-1 flex flex-wrap gap-1">
                   {aiHits.map((d, i) => (
                     <span key={i} className={`mono rounded px-1.5 py-0.5 text-[10px] ring-1 ${TIER_STYLE[d.tier]}`} title={`AI confidence ${(d.score * 100).toFixed(0)}%`}>
-                      🧠 {d.label} “{d.text}” {(d.score * 100).toFixed(0)}%
+                      [ai] {d.label} “{d.text}” {(d.score * 100).toFixed(0)}%
                     </span>
                   ))}
-                  {health && <span className={`mono rounded px-1.5 py-0.5 text-[10px] ring-1 ${TIER_STYLE.SENSITIVE}`}>⚕ health information</span>}
+                  {health && <span className={`mono rounded px-1.5 py-0.5 text-[10px] ring-1 ${TIER_STYLE.SENSITIVE}`}>[!] health information</span>}
                   {c?.escalated &&
                     ruleHits.map((d, i) => (
                       <span key={`r${i}`} className={`mono rounded px-1.5 py-0.5 text-[10px] ring-1 ${TIER_STYLE[d.tier]}`}>
-                        ⚠ {d.type.replace('_', ' ')}
+                        [!] {d.type.replace('_', ' ')}
                       </span>
                     ))}
                 </span>

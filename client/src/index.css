@@ -1,4 +1,97 @@
 @import "tailwindcss";
 
-body { font-family: ui-sans-serif, system-ui, sans-serif; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+/* Terminal theme: the app's palette is remapped here, so components keep their utility classes.
+   zinc  -> phosphor-green greys (text and chrome)   emerald -> cyber green (#00ff41)
+   sky   -> ANSI cyan   violet -> ANSI magenta   amber -> ANSI yellow   rose -> ANSI red */
+@theme {
+  --font-sans: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, ui-monospace, monospace;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, ui-monospace, monospace;
+
+  --color-zinc-50: #d9ffe3;
+  --color-zinc-100: #33ff66;
+  --color-zinc-200: #2ee65c;
+  --color-zinc-300: #29cc52;
+  --color-zinc-400: #23ad46;
+  --color-zinc-500: #1c8f3a;
+  --color-zinc-600: #16702e;
+  --color-zinc-700: #105222;
+  --color-zinc-800: #0b3a18;
+  --color-zinc-900: #03140a;
+  --color-zinc-950: #000000;
+
+  --color-emerald-300: #66ff8c;
+  --color-emerald-400: #00ff41;
+  --color-emerald-500: #00ff41;
+
+  --color-sky-300: #00e5ff;
+  --color-sky-500: #00b8d4;
+  --color-violet-300: #e27bff;
+  --color-violet-500: #b040d0;
+  --color-amber-300: #ffc400;
+  --color-amber-500: #ffab00;
+  --color-rose-200: #ffa3a3;
+  --color-rose-300: #ff5252;
+  --color-rose-500: #ff1f1f;
+}
+
+html { color-scheme: dark; }
+body {
+  font-family: var(--font-mono);
+  background: #000;
+  color: var(--color-zinc-100);
+  text-shadow: 0 0 6px rgb(0 255 65 / 0.25);
+}
+.mono { font-family: var(--font-mono); }
+
+/* Square, terminal-window corners everywhere. */
+[class*="rounded"] { border-radius: 0 !important; }
+
+/* CRT scanlines, kept faint so text stays crisp in screenshots and recordings. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background: repeating-linear-gradient(to bottom, rgb(0 255 65 / 0.035) 0 1px, transparent 1px 3px);
+}
+
+::selection { background: #00ff41; color: #000; text-shadow: none; }
+
+input, textarea, select {
+  caret-color: #00ff41;
+  background-color: #000 !important;
+  color: var(--color-zinc-100);
+}
+input::placeholder, textarea::placeholder { color: var(--color-zinc-600); }
+input:focus, textarea:focus, select:focus {
+  outline: 1px solid #00ff41;
+  outline-offset: 0;
+  box-shadow: 0 0 8px rgb(0 255 65 / 0.35);
+}
+input[type="checkbox"] { accent-color: #00ff41; }
+
+button { text-shadow: inherit; }
+button:focus-visible { outline: 1px dashed #00ff41; outline-offset: 2px; }
+
+/* Blinking block cursor. */
+.cursor::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  margin-left: 0.25em;
+  vertical-align: text-bottom;
+  background: #00ff41;
+  box-shadow: 0 0 8px #00ff41;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } }
+
+* { scrollbar-color: var(--color-zinc-700) #000; scrollbar-width: thin; }
+
+/* Monospace is wider than the old sans font: let grid columns shrink and long tokens
+   (UPI IDs, hashes, model names) wrap instead of pushing the page sideways. */
+main .grid > * { min-width: 0; }
+section { overflow-wrap: anywhere; }

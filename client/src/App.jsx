@@ -300,20 +300,22 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/95">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-base font-bold tracking-tight">🔒 PrivacyGate</h1>
-            <p className="text-[11px] text-zinc-500">Your data stays home. Only the answer travels.</p>
+            <h1 className="cursor text-base font-bold tracking-tight">
+              <span className="text-zinc-500">root@device:~$ </span>PrivacyGate
+            </h1>
+            <p className="text-[11px] text-zinc-500">// your data stays home. only the answer travels.</p>
           </div>
-          <nav className="flex rounded-lg bg-zinc-900 p-1 text-xs">
-            {[['device', '📱 Applicant device'], ['server', "🗄️ Server's-eye view"]].map(([id, label]) => (
+          <nav className="flex border border-zinc-800 text-xs">
+            {[['device', 'Applicant device'], ['server', "Server's-eye view"]].map(([id, label]) => (
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`rounded-md px-3 py-1.5 ${tab === id ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-400 hover:text-zinc-200'}`}
+                className={`px-3 py-1.5 ${tab === id ? 'bg-zinc-100 text-zinc-950 [text-shadow:none]' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'}`}
               >
-                {label}
+                [{tab === id ? 'x' : ' '}] {label}
               </button>
             ))}
           </nav>
@@ -327,6 +329,12 @@ export default function App() {
               Simulate offline
             </label>
           </div>
+        </div>
+        <div className="mx-auto max-w-7xl overflow-x-auto whitespace-nowrap border-t border-dashed border-zinc-800 px-4 py-1 text-[10px] text-zinc-500">
+          <span className="text-emerald-400">[ OK ]</span> compute: on-device{'  '}
+          <span className="text-emerald-400">[ OK ]</span> network: connect-src 'self'{'  '}
+          <span className="text-emerald-400">[ OK ]</span> ai: local model{'  '}
+          <span className={online ? 'text-emerald-400' : 'text-amber-300'}>[{online ? ' OK ' : 'WAIT'}]</span> link: {online ? 'up' : 'down, queueing'}
         </div>
       </header>
 
@@ -352,9 +360,9 @@ export default function App() {
               <button
                 onClick={checkEligibility}
                 disabled={busy}
-                className="w-full rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-300 disabled:opacity-50"
+                className="w-full border border-emerald-400 bg-emerald-400 px-4 py-2.5 text-left text-sm font-bold text-zinc-950 shadow-[0_0_16px_rgb(0_255_65/0.35)] [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400 disabled:opacity-50"
               >
-                {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
+                $ {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
               </button>
               {error && <p className="text-xs text-rose-300">{error}</p>}
               <TransformTrail trail={minimal?.trail} />

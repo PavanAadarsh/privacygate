@@ -16,7 +16,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
       right={<TierBadge tier="CRITICAL" />}
     >
       <div className="flex flex-wrap gap-2">
-        <label className="cursor-pointer rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-white">
+        <label className="cursor-pointer bg-emerald-400 px-3 py-1.5 text-xs font-bold text-zinc-950 [text-shadow:none] hover:bg-emerald-300">
           Upload PDF / CSV
           <input
             type="file"
@@ -45,7 +45,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
 
       {lockedPdf && (
         <form onSubmit={submitPassword} className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5">
-          <p className="text-xs text-amber-300">🔐 {lockedPdf.message}</p>
+          <p className="text-xs text-amber-300">[locked] {lockedPdf.message}</p>
           <p className="mt-0.5 text-[11px] text-zinc-500">The password is used only in this browser to unlock the file.</p>
           <div className="mt-2 flex gap-2">
             <input
@@ -56,7 +56,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
               placeholder="Statement password"
               className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm text-zinc-100"
             />
-            <button className="rounded-md bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-900">Unlock</button>
+            <button className="bg-emerald-400 px-3 py-1.5 text-xs font-bold text-zinc-950 [text-shadow:none] hover:bg-emerald-300">Unlock</button>
           </div>
         </form>
       )}
