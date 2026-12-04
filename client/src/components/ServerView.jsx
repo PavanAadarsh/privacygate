@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Card } from './ui.jsx';
+import { Card, BTN } from './ui.jsx';
 
 // Plays the role of someone with full access to the backend database (an admin, or an attacker after a breach).
 // Requests here are marked pgSilent: this console is not the applicant's device.
@@ -35,10 +35,10 @@ export default function ServerView({ form }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <Card title="Breach simulation" subtitle="Search everything the server stores for this applicant's real identity" className="lg:col-span-1">
+      <Card title="Breach simulation" className="lg:col-span-1">
         <ul className="space-y-1.5">
           {hits.map(([k, found]) => (
-            <li key={k} className="flex items-center justify-between rounded-md bg-zinc-950 px-2.5 py-1.5 text-xs">
+            <li key={k} className="flex items-center justify-between text-xs">
               <span className="text-zinc-300">{k}</span>
               <span className={found ? 'text-rose-300' : 'text-emerald-300'}>{found ? '✗ exposed' : '✓ not stored'}</span>
             </li>
@@ -53,12 +53,12 @@ export default function ServerView({ form }) {
           </div>
         )}
         <div className="mt-3 flex gap-2">
-          <button onClick={load} className="rounded-md bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700">Refresh</button>
-          <button onClick={clear} className="rounded-md bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700">Reset database</button>
+          <button onClick={load} className={BTN}>Refresh</button>
+          <button onClick={clear} className={BTN}>Reset database</button>
         </div>
       </Card>
 
-      <Card title="Server database (raw)" subtitle="SELECT * FROM requests; this is everything the backend knows" className="lg:col-span-2">
+      <Card title="Server database (everything it stores)" className="lg:col-span-2">
         {error && <p className="text-xs text-rose-300">{error}</p>}
         {data?.rows.length === 0 && <p className="text-xs text-zinc-500">No records yet. Run an eligibility check first.</p>}
         <div className="overflow-x-auto">

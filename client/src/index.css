@@ -39,22 +39,12 @@ body {
   font-family: var(--font-mono);
   background: #000;
   color: var(--color-zinc-100);
-  text-shadow: 0 0 6px rgb(0 255 65 / 0.25);
+  text-shadow: 0 0 4px rgb(0 255 65 / 0.15);
 }
 .mono { font-family: var(--font-mono); }
 
 /* Square, terminal-window corners everywhere. */
 [class*="rounded"] { border-radius: 0 !important; }
-
-/* CRT scanlines, kept faint so text stays crisp in screenshots and recordings. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  background: repeating-linear-gradient(to bottom, rgb(0 255 65 / 0.035) 0 1px, transparent 1px 3px);
-}
 
 ::selection { background: #00ff41; color: #000; text-shadow: none; }
 
@@ -67,7 +57,6 @@ input::placeholder, textarea::placeholder { color: var(--color-zinc-600); }
 input:focus, textarea:focus, select:focus {
   outline: 1px solid #00ff41;
   outline-offset: 0;
-  box-shadow: 0 0 8px rgb(0 255 65 / 0.35);
 }
 input[type="checkbox"] { accent-color: #00ff41; }
 

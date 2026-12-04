@@ -306,7 +306,7 @@ export default function App() {
             <h1 className="cursor text-base font-bold tracking-tight">
               <span className="text-zinc-500">root@device:~$ </span>PrivacyGate
             </h1>
-            <p className="text-[11px] text-zinc-500">// your data stays home. only the answer travels.</p>
+            <p className="text-[11px] text-zinc-500">Your data stays home. Only the answer travels.</p>
           </div>
           <nav className="flex border border-zinc-800 text-xs">
             {[['device', 'Applicant device'], ['server', "Server's-eye view"]].map(([id, label]) => (
@@ -329,12 +329,6 @@ export default function App() {
               Simulate offline
             </label>
           </div>
-        </div>
-        <div className="mx-auto max-w-7xl overflow-x-auto whitespace-nowrap border-t border-dashed border-zinc-800 px-4 py-1 text-[10px] text-zinc-500">
-          <span className="text-emerald-400">[ OK ]</span> compute: on-device{'  '}
-          <span className="text-emerald-400">[ OK ]</span> network: connect-src 'self'{'  '}
-          <span className="text-emerald-400">[ OK ]</span> ai: local model{'  '}
-          <span className={online ? 'text-emerald-400' : 'text-amber-300'}>[{online ? ' OK ' : 'WAIT'}]</span> link: {online ? 'up' : 'down, queueing'}
         </div>
       </header>
 
@@ -360,7 +354,7 @@ export default function App() {
               <button
                 onClick={checkEligibility}
                 disabled={busy}
-                className="w-full border border-emerald-400 bg-emerald-400 px-4 py-2.5 text-left text-sm font-bold text-zinc-950 shadow-[0_0_16px_rgb(0_255_65/0.35)] [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400 disabled:opacity-50"
+                className="w-full border border-emerald-400 bg-emerald-400 px-4 py-2.5 text-left text-sm font-bold text-zinc-950 [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400 disabled:opacity-50"
               >
                 $ {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
               </button>

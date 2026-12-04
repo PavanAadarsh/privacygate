@@ -12,7 +12,7 @@ const METHOD_STYLE = {
 export function TransformTrail({ trail }) {
   if (!trail) return null;
   return (
-    <Card title="4 · Transformation trail" subtitle="Exact value (stays here) → what is sent">
+    <Card title="4 · What gets sent">
       <table className="w-full text-[11px]">
         <tbody>
           {trail.map((t) => (
@@ -35,13 +35,13 @@ export function Offers({ result }) {
   return (
     <Card
       title="5 · Your offers"
-      subtitle={`Server returned ${result.ranked.length} candidates for bucket “${result.bucket}”. Exact fit computed here: ${eligible} eligible.`}
+      subtitle={`${eligible} of ${result.ranked.length} eligible · ranked on this device`}
     >
-      <ul className="space-y-2">
+      <ul className="divide-y divide-zinc-800/70">
         {result.ranked.map((o, i) => (
           <li
             key={o.id}
-            className={`rounded-md border p-2.5 ${o.eligible ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-zinc-800 bg-zinc-950 opacity-60'}`}
+            className={`py-2 first:pt-0 last:pb-0 ${o.eligible ? '' : 'opacity-50'}`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-zinc-100">
@@ -60,7 +60,6 @@ export function Offers({ result }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[11px] text-zinc-500">The server never learns which offer fits you.</p>
     </Card>
   );
 }
