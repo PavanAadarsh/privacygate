@@ -15,7 +15,7 @@ export default function LedgerPanel() {
   const pii = entries.reduce((a, e) => a + e.piiDetected.length, 0);
 
   return (
-    <Card title="Privacy Ledger">
+    <Card id="ledger" title="Privacy Ledger">
       <div className="grid grid-cols-2 gap-2">
         <Big label="Traditional app would send" value={fmtBytes(baseline)} tone="text-rose-300" />
         <Big label="PrivacyGate sent" value={fmtBytes(sent)} tone="text-emerald-300" />

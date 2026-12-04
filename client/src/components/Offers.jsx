@@ -1,5 +1,5 @@
 import { maskValue } from '../privacy/classifier.js';
-import { Card, inr } from './ui.jsx';
+import { Card, inr, GHOST } from './ui.jsx';
 
 const METHOD_STYLE = {
   tokenize: 'text-violet-300',
@@ -12,19 +12,19 @@ const METHOD_STYLE = {
 export function TransformTrail({ trail }) {
   if (!trail) return null;
   return (
-    <Card title="4 · What gets sent">
-      <table className="w-full text-[11px]">
+    <Card id="sent" title="4 · What gets sent">
+      <div className="overflow-x-auto"><table className="w-full text-[11px]">
         <tbody>
           {trail.map((t) => (
             <tr key={t.field} className="border-t border-zinc-800 first:border-0">
-              <td className="py-1.5 pr-2 text-zinc-400">{t.field}</td>
-              <td className="mono py-1.5 pr-2 text-zinc-500">{maskValue(t.from ?? '')}</td>
-              <td className="mono py-1.5 pr-2 text-zinc-100">{t.to == null ? '∅' : String(t.to)}</td>
-              <td className={`py-1.5 ${METHOD_STYLE[t.method] ?? 'text-zinc-300'}`} title={t.note}>{t.method}</td>
+              <td className="whitespace-nowrap py-1.5 pr-2 text-zinc-400">{t.field}</td>
+              <td className="mono py-1.5 pr-2 text-zinc-500"><span className="block max-w-[5rem] truncate" title="Masked here; the real value never leaves this device">{maskValue(t.from ?? '')}</span></td>
+              <td className="mono whitespace-nowrap py-1.5 pr-2 text-zinc-100">{t.to == null ? '∅' : String(t.to)}</td>
+              <td className={`py-1.5 ${GHOST} ${METHOD_STYLE[t.method] ?? 'text-zinc-300'}`} title={t.note}>{t.method}</td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </Card>
   );
 }
@@ -34,6 +34,7 @@ export function Offers({ result }) {
   const eligible = result.ranked.filter((o) => o.eligible).length;
   return (
     <Card
+      id="offers"
       title="5 · Your offers"
       subtitle={`${eligible} of ${result.ranked.length} eligible · ranked on this device`}
     >

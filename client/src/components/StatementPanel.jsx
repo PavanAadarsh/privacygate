@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, TierBadge, inr, fmtBytes, BTN, BTN_PRIMARY } from './ui.jsx';
+import { Card, TierBadge, inr, fmtBytes, BTN, BTN_PRIMARY, GHOST } from './ui.jsx';
 
 export default function StatementPanel({ features, analyzing, error, fileInfo, onFile, onSample, lockedPdf, onPassword }) {
   const [password, setPassword] = useState('');
@@ -11,6 +11,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
 
   return (
     <Card
+      id="statement"
       title="2 · Bank statement"
       right={<TierBadge tier="CRITICAL" />}
     >
@@ -88,7 +89,7 @@ export default function StatementPanel({ features, analyzing, error, fileInfo, o
               <p className="text-xs text-rose-300">Sensitive data in the statement (kept on this device)</p>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                 {Object.entries(features.pii).map(([type, n]) => (
-                  <span key={type} className="mono text-[10px] text-rose-200">
+                  <span key={type} className={`mono text-[11px] text-rose-300 ${GHOST}`}>
                     {type} ×{n}
                   </span>
                 ))}

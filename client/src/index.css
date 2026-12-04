@@ -83,4 +83,7 @@ button:focus-visible { outline: 1px dashed #00ff41; outline-offset: 2px; }
 /* Monospace is wider than the old sans font: let grid columns shrink and long tokens
    (UPI IDs, hashes, model names) wrap instead of pushing the page sideways. */
 main .grid > * { min-width: 0; }
+/* Sections reached from the menu land below the sticky header. */
+section[id] { scroll-margin-top: 96px; }
 section { overflow-wrap: anywhere; }
+section table { overflow-wrap: normal; }

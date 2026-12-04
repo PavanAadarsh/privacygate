@@ -12,19 +12,22 @@ export const MODE_STYLE = {
   REMOTE: 'text-sky-300',
 };
 
+// "Ghost" text: faded, italic, lowercase. Used for every coloured tag (tiers, modes, detections).
+export const GHOST = 'italic lowercase opacity-60';
+
 export const BTN = 'border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:border-emerald-400 hover:text-emerald-400';
 export const BTN_PRIMARY = 'border border-emerald-400 bg-emerald-400 px-2.5 py-1 text-xs font-bold text-zinc-950 [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400';
 
 export function Pill({ className = '', children }) {
-  return <span className={`mono shrink-0 whitespace-nowrap text-[10px] font-semibold ${className}`}>{children}</span>;
+  return <span className={`mono shrink-0 whitespace-nowrap text-[11px] ${GHOST} ${className}`}>{children}</span>;
 }
 
 export const TierBadge = ({ tier }) => <Pill className={TIER_STYLE[tier]}>{tier}</Pill>;
 export const ModeBadge = ({ mode }) => <Pill className={MODE_STYLE[mode]}>[{mode}]</Pill>;
 
-export function Card({ title, subtitle, right, children, className = '' }) {
+export function Card({ id, title, subtitle, right, children, className = '' }) {
   return (
-    <section className={`border border-zinc-800 ${className}`}>
+    <section id={id} className={`border border-zinc-800 ${className}`}>
       {(title || right) && (
         <header className="flex items-start justify-between gap-3 border-b border-zinc-800 px-4 py-2">
           <div>

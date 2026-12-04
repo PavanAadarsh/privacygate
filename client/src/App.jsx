@@ -14,6 +14,7 @@ import ExecutionMap from './components/ExecutionMap.jsx';
 import { TransformTrail, Offers } from './components/Offers.jsx';
 import LedgerPanel from './components/LedgerPanel.jsx';
 import ServerView from './components/ServerView.jsx';
+import Menu from './components/Menu.jsx';
 import { inr } from './components/ui.jsx';
 
 // Fictional demo applicant. The Aadhaar passes the Verhoeff checksum but belongs to no one.
@@ -308,19 +309,8 @@ export default function App() {
             </h1>
             <p className="text-[11px] text-zinc-500">Your data stays home. Only the answer travels.</p>
           </div>
-          <nav className="flex border border-zinc-800 text-xs">
-            {[['device', 'Applicant device'], ['server', "Server's-eye view"]].map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`px-3 py-1.5 ${tab === id ? 'bg-zinc-100 text-zinc-950 [text-shadow:none]' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'}`}
-              >
-                [{tab === id ? 'x' : ' '}] {label}
-              </button>
-            ))}
-          </nav>
           <div className="flex items-center gap-3 text-xs">
-            <span className={`mono ${online ? 'text-emerald-300' : 'text-amber-300'}`}>
+            <span className={`mono italic ${online ? 'text-emerald-300' : 'text-amber-300'}`}>
               ● {online ? 'online' : 'offline'}
               {queued > 0 && ` · ${queued} queued`}
             </span>
@@ -330,6 +320,11 @@ export default function App() {
             </label>
           </div>
         </div>
+        <Menu
+          tab={tab}
+          setTab={setTab}
+          available={new Set(['profile', 'statement', 'execution', 'ledger', 'server', ...(minimal ? ['sent'] : []), ...(result ? ['offers'] : [])])}
+        />
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-5">
@@ -363,7 +358,7 @@ export default function App() {
               <Offers result={result} />
             </div>
             <div className="lg:col-span-4">
-              <div className="lg:sticky lg:top-20">
+              <div className="lg:sticky lg:top-28">
                 <LedgerPanel />
               </div>
             </div>

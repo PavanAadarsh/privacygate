@@ -1,5 +1,5 @@
 import { FIELD_SCHEMA } from '../privacy/classifier.js';
-import { Card, TIER_STYLE, BTN } from './ui.jsx';
+import { Card, TIER_STYLE, BTN, GHOST } from './ui.jsx';
 
 const FIELDS = [
   ['fullName', 'text'], ['dob', 'date'], ['aadhaar', 'text'], ['pan', 'text'], ['phone', 'tel'],
@@ -17,7 +17,7 @@ function AiBadge({ status }) {
   }[status.state];
   const tone = status.state === 'ready' ? 'text-emerald-300' : status.state === 'error' ? 'text-rose-300' : 'text-zinc-400';
   return (
-    <span className={`mono whitespace-nowrap text-[10px] ${tone}`} title={status.error ?? 'bert-small-pii-detection, 29 MB, runs in a Web Worker'}>
+    <span className={`mono whitespace-nowrap text-[11px] ${GHOST} ${tone}`} title={status.error ?? 'bert-small-pii-detection, 29 MB, runs in a Web Worker'}>
       {text}
     </span>
   );
@@ -32,13 +32,14 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
   // The field's sensitivity, shown as faded "ghost" text inside the input itself.
   const ghost = (c, pos = 'right-2.5 top-1/2 -translate-y-1/2') =>
     c && (
-      <span className={`pointer-events-none absolute ${pos} text-[11px] lowercase italic opacity-50 ${TIER_STYLE[c.tier]}`}>
+      <span className={`pointer-events-none absolute ${pos} text-[11px] ${GHOST} ${TIER_STYLE[c.tier]}`}>
         {c.tier.toLowerCase()}
       </span>
     );
 
   return (
     <Card
+      id="profile"
       title="1 · Applicant profile"
       right={
         <div className="flex flex-col items-end gap-1.5">
@@ -75,14 +76,14 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
               {(aiHits.length > 0 || health || (c?.escalated && ruleHits.length > 0)) && (
                 <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px]">
                   {aiHits.map((d, i) => (
-                    <span key={i} className={TIER_STYLE[d.tier]} title={`Found by the on-device AI model, ${(d.score * 100).toFixed(0)}% confidence`}>
+                    <span key={i} className={`${GHOST} ${TIER_STYLE[d.tier]}`} title={`Found by the on-device AI model, ${(d.score * 100).toFixed(0)}% confidence`}>
                       {d.label} “{d.text}”
                     </span>
                   ))}
-                  {health && <span className={TIER_STYLE.SENSITIVE}>health information</span>}
+                  {health && <span className={`${GHOST} ${TIER_STYLE.SENSITIVE}`}>health information</span>}
                   {c?.escalated &&
                     ruleHits.map((d, i) => (
-                      <span key={`r${i}`} className={TIER_STYLE[d.tier]}>
+                      <span key={`r${i}`} className={`${GHOST} ${TIER_STYLE[d.tier]}`}>
                         {d.type.replace('_', ' ')}
                       </span>
                     ))}

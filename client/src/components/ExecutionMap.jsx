@@ -4,6 +4,7 @@ export default function ExecutionMap({ plan, values, device }) {
   const counts = plan.reduce((acc, p) => ({ ...acc, [p.mode]: (acc[p.mode] ?? 0) + 1 }), {});
   return (
     <Card
+      id="execution"
       title="3 · Execution map"
       right={
         <div className="mono shrink-0 whitespace-nowrap text-right text-[10px] text-zinc-400">
@@ -19,7 +20,7 @@ export default function ExecutionMap({ plan, values, device }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-zinc-100">{p.label}</span>
                 <div className="flex items-center gap-1.5">
-                  {p.queued && <span className="mono text-[10px] text-amber-300">|| queued</span>}
+                  {p.queued && <span className="mono text-[11px] italic text-amber-300 opacity-60">queued</span>}
                   <ModeBadge mode={p.mode} />
                 </div>
               </div>
