@@ -34,7 +34,8 @@ const SAMPLE = {
   tenure: '36',
   purpose: 'Surgery for my father Ramesh Rao at Apollo Hospital in Hyderabad',
 };
-const EMPTY = Object.fromEntries(Object.keys(SAMPLE).map((k) => [k, k === 'employment' ? 'salaried' : '']));
+// Every field starts empty; the sample values are shown only as faded example placeholders.
+const EMPTY = Object.fromEntries(Object.keys(SAMPLE).map((k) => [k, '']));
 
 const byteSize = (s) => new Blob([s]).size;
 
@@ -234,7 +235,7 @@ export default function App() {
     setError(null);
     if (!features) return setError('Analyse a bank statement first.');
     if (!features.monthlyIncome) return setError('No income found in this statement, so eligibility cannot be computed.');
-    if (age == null || !form.pincode || !form.loanAmount) return setError('Fill date of birth, pincode and loan amount.');
+    if (age == null || !form.employment || !form.pincode || !form.loanAmount) return setError('Fill date of birth, employment type, pincode and loan amount.');
     setBusy(true);
     try {
       const m = await buildMinimalPayload({ form, features, age, foir });
@@ -334,7 +335,7 @@ export default function App() {
           <div className="grid gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-8">
               <VaultPanel remember={remember} onToggle={toggleRemember} vault={vault} onForget={forgetDevice} />
-              <ApplicantForm form={form} setForm={setForm} classes={classes} aiStatus={aiStatus} onSample={() => setForm(SAMPLE)} />
+              <ApplicantForm form={form} setForm={setForm} classes={classes} aiStatus={aiStatus} examples={SAMPLE} onSample={() => setForm(SAMPLE)} />
               <StatementPanel
                 features={features}
                 analyzing={analyzing}

@@ -24,10 +24,17 @@ function AiBadge({ status }) {
   );
 }
 
-export default function ApplicantForm({ form, setForm, classes, aiStatus, onSample }) {
+const EMPLOYMENT = { salaried: 'Salaried', 'self-employed': 'Self-employed', other: 'Other' };
+
+export default function ApplicantForm({ form, setForm, classes, aiStatus, examples = {}, onSample }) {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const inputClass = (c) =>
-    `w-full border bg-zinc-950 px-2.5 py-1.5 pr-24 text-sm text-zinc-100 outline-none ${
+  const example = (key) => {
+    const v = examples[key];
+    if (!v) return undefined;
+    return `e.g. ${key === 'employment' ? EMPLOYMENT[v] : v}`;
+  };
+  const inputClass = (c, empty = false) =>
+    `w-full border bg-zinc-950 px-2.5 py-1.5 pr-24 text-sm outline-none ${empty ? 'italic text-zinc-600' : 'text-zinc-100'} ${
       c?.escalated ? 'border-rose-500/70' : 'border-zinc-800'
     }`;
   // The field's sensitivity, shown as faded "ghost" text inside the input itself.
@@ -62,15 +69,20 @@ export default function ApplicantForm({ form, setForm, classes, aiStatus, onSamp
               <span className="mb-1 block text-xs text-zinc-400">{FIELD_SCHEMA[key].label}</span>
               <span className="relative block">
                 {type === 'select' ? (
-                  <select value={form[key]} onChange={set(key)} className={inputClass(c)}>
-                    <option value="salaried">Salaried</option>
-                    <option value="self-employed">Self-employed</option>
-                    <option value="other">Other</option>
+                  <select value={form[key]} onChange={set(key)} className={inputClass(c, !form[key])}>
+                    <option value="" disabled>
+                      Select… ({example(key)})
+                    </option>
+                    {Object.entries(EMPLOYMENT).map(([v, label]) => (
+                      <option key={v} value={v} className="not-italic text-zinc-100">
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 ) : type === 'textarea' ? (
-                  <textarea rows={2} value={form[key]} onChange={set(key)} placeholder="Why do you need the loan?" className={inputClass(c)} />
+                  <textarea rows={2} value={form[key]} onChange={set(key)} placeholder={example(key)} className={inputClass(c)} />
                 ) : (
-                  <input type={type} value={form[key]} onChange={set(key)} className={inputClass(c)} />
+                  <input type={type} value={form[key]} onChange={set(key)} placeholder={example(key)} className={inputClass(c, type === 'date' && !form[key])} />
                 )}
                 {ghost(c, type === 'textarea' ? 'right-2.5 top-1.5' : type === 'select' ? 'right-9 top-1/2 -translate-y-1/2' : undefined)}
               </span>
