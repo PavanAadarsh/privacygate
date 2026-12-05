@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { subscribe } from '../privacy/ledger.js';
-import { Card, fmtBytes, EMPTY } from './ui.jsx';
+import { Card, fmtBytes } from './ui.jsx';
 
 function useLedger() {
   const [entries, setEntries] = useState([]);
@@ -33,15 +33,21 @@ export default function LedgerPanel() {
 
   return (
     <Card id="ledger" className="min-h-[calc(100vh-9rem)]" title="6 · Privacy ledger" subtitle="Every request that leaves this browser, intercepted">
+      {entries.length === 0 && (
+        <p className="mb-3 border border-amber-500/40 px-3 py-2 text-xs text-amber-300">
+          Nothing has left this browser yet. Load an applicant (1) and a bank statement (2), then press
+          <span className="whitespace-nowrap"> $ Check eligibility privately</span>: these four numbers fill in from the requests it sends.
+          The ledger covers this visit only, so it starts empty after a page refresh.
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2">
-        <Big label="Traditional app would send" value={fmtBytes(baseline)} tone="text-rose-300" />
-        <Big label="PrivacyGate sent" value={fmtBytes(sent)} tone="text-emerald-300" />
+        <Big label="Traditional app would send" value={baseline ? fmtBytes(baseline) : '—'} tone="text-rose-300" />
+        <Big label="PrivacyGate sent" value={entries.length ? fmtBytes(sent) : '—'} tone="text-emerald-300" />
         <Big label="Data reduction" value={baseline ? `${reduction.toFixed(1)}%` : '—'} tone="text-zinc-100" />
-        <Big label="Raw PII transmitted" value={pii} tone={pii ? 'text-rose-300' : 'text-emerald-300'} />
+        <Big label="Raw PII transmitted" value={entries.length ? pii : '—'} tone={pii ? 'text-rose-300' : 'text-emerald-300'} />
       </div>
 
       <ul className="mt-3 space-y-1.5">
-        {entries.length === 0 && <li className={EMPTY}>No requests sent yet</li>}
         {entries.map((e) => (
           <li key={e.id} className="border border-zinc-800">
             <button onClick={() => setOpen(open === e.id ? null : e.id)} className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left">
