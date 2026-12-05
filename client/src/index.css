@@ -1,71 +1,70 @@
 @import "tailwindcss";
 
-/* Light theme in the style of Indian government websites: white page, near-black text,
-   India green as the main accent, navy blue, saffron and red for the tags.
-   The palette is remapped here, so components keep their utility classes.
-   zinc    -> text and greys (100 = body text, 950 = page background)
-   emerald -> India green   sky -> navy blue   violet -> purple   amber -> saffron   rose -> red */
+/* Terminal theme: the app's palette is remapped here, so components keep their utility classes.
+   zinc  -> phosphor-green greys (text and chrome)   emerald -> cyber green (#00ff41)
+   sky   -> ANSI cyan   violet -> ANSI magenta   amber -> ANSI yellow   rose -> ANSI red */
 @theme {
   --font-sans: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, ui-monospace, monospace;
   --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, ui-monospace, monospace;
 
-  --color-zinc-50: #000000;
-  --color-zinc-100: #111111;
-  --color-zinc-200: #1c1c1c;
-  --color-zinc-300: #2b2b2b;
-  --color-zinc-400: #3d3d3d;
-  --color-zinc-500: #555555;
-  --color-zinc-600: #6b6b6b;
-  --color-zinc-700: #9aa3ad;
-  --color-zinc-800: #d3d8de;
-  --color-zinc-900: #eef2f6;
-  --color-zinc-950: #ffffff;
+  --color-zinc-50: #d9ffe3;
+  --color-zinc-100: #33ff66;
+  --color-zinc-200: #2ee65c;
+  --color-zinc-300: #29cc52;
+  --color-zinc-400: #23ad46;
+  --color-zinc-500: #1c8f3a;
+  --color-zinc-600: #16702e;
+  --color-zinc-700: #105222;
+  --color-zinc-800: #0b3a18;
+  --color-zinc-900: #03140a;
+  --color-zinc-950: #000000;
 
-  --color-emerald-300: #0b6b1f;
-  --color-emerald-400: #0f7a24;
-  --color-emerald-500: #0f7a24;
+  --color-emerald-300: #66ff8c;
+  --color-emerald-400: #00ff41;
+  --color-emerald-500: #00ff41;
 
-  --color-sky-300: #0b4ea2;
-  --color-sky-500: #0b3d91;
-  --color-violet-300: #6a1b9a;
-  --color-violet-500: #6a1b9a;
-  --color-amber-300: #b45309;
-  --color-amber-500: #e67e00;
-  --color-rose-200: #b71c1c;
-  --color-rose-300: #c62828;
-  --color-rose-500: #d32f2f;
+  --color-sky-300: #00e5ff;
+  --color-sky-500: #00b8d4;
+  --color-violet-300: #e27bff;
+  --color-violet-500: #b040d0;
+  --color-amber-300: #ffc400;
+  --color-amber-500: #ffab00;
+  --color-rose-200: #ffa3a3;
+  --color-rose-300: #ff5252;
+  --color-rose-500: #ff1f1f;
 }
 
-html { color-scheme: light; }
+html { color-scheme: dark; }
 body {
   font-family: var(--font-mono);
-  background: #fff;
+  background: #000;
   color: var(--color-zinc-100);
+  text-shadow: 0 0 4px rgb(0 255 65 / 0.15);
 }
 .mono { font-family: var(--font-mono); }
 
 /* Square, terminal-window corners everywhere. */
 [class*="rounded"] { border-radius: 0 !important; }
 
-::selection { background: var(--color-sky-500); color: #fff; }
+::selection { background: #00ff41; color: #000; text-shadow: none; }
 
 /* In the base layer so utility classes (e.g. the faded empty state) can override the colour. */
 @layer base {
   input, textarea, select {
-    caret-color: var(--color-zinc-100);
-    background-color: #fff;
+    caret-color: #00ff41;
+    background-color: #000;
     color: var(--color-zinc-100);
   }
 }
 input::placeholder, textarea::placeholder { color: var(--color-zinc-600); font-style: italic; }
 input:focus, textarea:focus, select:focus {
-  outline: 2px solid var(--color-sky-500);
+  outline: 1px solid #00ff41;
   outline-offset: 0;
 }
-input[type="checkbox"] { accent-color: var(--color-sky-500); }
+input[type="checkbox"] { accent-color: #00ff41; }
 
 button { text-shadow: inherit; }
-button:focus-visible { outline: 2px solid var(--color-sky-500); outline-offset: 2px; }
+button:focus-visible { outline: 1px dashed #00ff41; outline-offset: 2px; }
 
 /* Blinking block cursor. */
 .cursor::after {
@@ -75,13 +74,14 @@ button:focus-visible { outline: 2px solid var(--color-sky-500); outline-offset: 
   height: 1.05em;
   margin-left: 0.25em;
   vertical-align: text-bottom;
-  background: var(--color-emerald-400);
+  background: #00ff41;
+  box-shadow: 0 0 8px #00ff41;
   animation: blink 1s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cursor::after { animation: none; } }
 
-* { scrollbar-color: var(--color-zinc-700) #fff; scrollbar-width: thin; }
+* { scrollbar-color: var(--color-zinc-700) #000; scrollbar-width: thin; }
 
 /* Monospace is wider than the old sans font: let grid columns shrink and long tokens
    (UPI IDs, hashes, model names) wrap instead of pushing the page sideways. */
@@ -93,5 +93,5 @@ section table { overflow-wrap: normal; }
 
 /* Outline flash on the section a menu jump lands on. */
 .flash { animation: flash 1.4s ease-out; }
-@keyframes flash { from { box-shadow: 0 0 0 2px var(--color-sky-500), 0 0 14px rgb(11 61 145 / 0.35); } to { box-shadow: 0 0 0 2px transparent; } }
-@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid var(--color-sky-500); } }
+@keyframes flash { from { box-shadow: 0 0 0 2px #00ff41, 0 0 18px rgb(0 255 65 / 0.5); } to { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid #00ff41; } }
