@@ -6,7 +6,7 @@ A browser-first architecture where sensitive computation happens on the user's d
 
 Built for **SpectoV National Hackathon 2026, Track 2 (Web Development), challenge SNH-WD-03.**
 
-> **Live:** https://privacygate.onrender.com · Demo video: _add link_
+> **Live:** https://privacygate.onrender.com · Demo video: https://youtu.be/a86FfRnsMG8
 
 ## Results (sample applicant)
 
