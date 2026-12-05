@@ -2,20 +2,37 @@ import { useEffect, useState } from 'react';
 import { subscribe } from '../privacy/ledger.js';
 import { Card, fmtBytes, EMPTY } from './ui.jsx';
 
-export default function LedgerPanel() {
+function useLedger() {
   const [entries, setEntries] = useState([]);
-  const [open, setOpen] = useState(null);
   useEffect(() => subscribe(setEntries), []);
-
   // Queued or failed entries never reached the server; they are counted once actually sent.
   const counted = entries.filter((e) => e.status !== 'queued' && e.status !== 'failed');
   const sent = counted.reduce((a, e) => a + e.bytes, 0);
   const baseline = counted.reduce((a, e) => a + (e.baseline ?? e.bytes), 0);
   const reduction = baseline ? (1 - sent / baseline) * 100 : 0;
   const pii = entries.reduce((a, e) => a + e.piiDetected.length, 0);
+  return { entries, sent, baseline, reduction, pii };
+}
+
+// One-line ledger in the header, so the running totals stay in view while scrolling.
+export function LedgerSummary({ onOpen }) {
+  const { sent, baseline, pii } = useLedger();
+  return (
+    <button onClick={onOpen} title="Open the privacy ledger (6)" className="mono text-[11px] text-zinc-500 hover:text-zinc-100">
+      ledger: <span className="text-emerald-300">{fmtBytes(sent)}</span> sent
+      {baseline > 0 && <> · <span className="text-rose-300 line-through">{fmtBytes(baseline)}</span></>}
+      {' · '}
+      <span className={pii ? 'text-rose-300' : 'text-emerald-300'}>{pii}</span> PII
+    </button>
+  );
+}
+
+export default function LedgerPanel() {
+  const { entries, sent, baseline, reduction, pii } = useLedger();
+  const [open, setOpen] = useState(null);
 
   return (
-    <Card id="ledger" title="6 · Privacy ledger">
+    <Card id="ledger" className="min-h-[calc(100vh-9rem)]" title="6 · Privacy ledger" subtitle="Every request that leaves this browser, intercepted">
       <div className="grid grid-cols-2 gap-2">
         <Big label="Traditional app would send" value={fmtBytes(baseline)} tone="text-rose-300" />
         <Big label="PrivacyGate sent" value={fmtBytes(sent)} tone="text-emerald-300" />

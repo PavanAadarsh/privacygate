@@ -12,7 +12,7 @@ import ApplicantForm from './components/ApplicantForm.jsx';
 import StatementPanel from './components/StatementPanel.jsx';
 import ExecutionMap from './components/ExecutionMap.jsx';
 import { TransformTrail, Offers } from './components/Offers.jsx';
-import LedgerPanel from './components/LedgerPanel.jsx';
+import LedgerPanel, { LedgerSummary } from './components/LedgerPanel.jsx';
 import ServerView from './components/ServerView.jsx';
 import Menu from './components/Menu.jsx';
 import { inr } from './components/ui.jsx';
@@ -137,6 +137,22 @@ export default function App() {
   const age = ageFromDob(form.dob);
   const obligations = features ? features.statementEmi + (Number(form.otherEmi) || 0) : null;
   const foir = features?.monthlyIncome ? obligations / features.monthlyIncome : null;
+
+  // Live preview of the request body, built on the device as the form changes. Nothing is sent.
+  const [preview, setPreview] = useState(null);
+  const missing = [
+    !features?.monthlyIncome && 'a bank statement',
+    age == null && 'date of birth',
+    !form.pincode && 'pincode',
+    !form.loanAmount && 'loan amount',
+  ].filter(Boolean);
+  useEffect(() => {
+    if (missing.length) return setPreview(null);
+    let stale = false;
+    const t = setTimeout(() => buildMinimalPayload({ form, features, age, foir }).then((m) => !stale && setPreview(m)), 250);
+    return () => { stale = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, features, age, foir, missing.length]);
 
   const runWorker = useCallback((msg) => {
     setAnalyzing(true);
@@ -303,14 +319,15 @@ export default function App() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
             <h1 className="cursor text-base font-bold tracking-tight">
               <span className="text-zinc-500">root@device:~$ </span>PrivacyGate
             </h1>
             <p className="text-[11px] text-zinc-500">Your data stays home. Only the answer travels.</p>
           </div>
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <LedgerSummary onOpen={() => window.dispatchEvent(new CustomEvent('pg-jump', { detail: 'ledger' }))} />
             <span className={`mono italic ${online ? 'text-emerald-300' : 'text-amber-300'}`}>
               ● {online ? 'online' : 'offline'}
               {queued > 0 && ` · ${queued} queued`}
@@ -328,41 +345,34 @@ export default function App() {
         />
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5">
+      <main className="mx-auto max-w-5xl px-4 py-5">
         {tab === 'device' ? (
-          // One main column in menu order (1-5), so scrolling and the menu move together;
-          // the Privacy Ledger stays visible as a sticky sidebar.
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
-              <VaultPanel remember={remember} onToggle={toggleRemember} vault={vault} onForget={forgetDevice} />
-              <ApplicantForm form={form} setForm={setForm} classes={classes} aiStatus={aiStatus} examples={SAMPLE} onSample={() => setForm(SAMPLE)} />
-              <StatementPanel
-                features={features}
-                analyzing={analyzing}
-                error={analysisError}
-                fileInfo={statement}
-                onFile={onFile}
-                onSample={loadSample}
-                lockedPdf={lockedPdf}
-                onPassword={(pw) => lockedPdf && analyzePdf(lockedPdf.name, lockedPdf.buffer, pw)}
-              />
-              <button
-                onClick={checkEligibility}
-                disabled={busy}
-                className="w-full border border-emerald-400 bg-emerald-400 px-4 py-2.5 text-left text-sm font-bold text-zinc-950 [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400 disabled:opacity-50"
-              >
-                $ {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
-              </button>
-              {error && <p className="text-xs text-rose-300">{error}</p>}
-              <ExecutionMap plan={plan} values={values} />
-              <TransformTrail trail={minimal?.trail} />
-              <Offers result={result} />
-            </div>
-            <div className="lg:col-span-4">
-              <div className="lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
-                <LedgerPanel />
-              </div>
-            </div>
+          // One column in menu order (1-6), so scrolling and the menu always move together.
+          <div className="space-y-4">
+            <VaultPanel remember={remember} onToggle={toggleRemember} vault={vault} onForget={forgetDevice} />
+            <ApplicantForm form={form} setForm={setForm} classes={classes} aiStatus={aiStatus} examples={SAMPLE} onSample={() => setForm(SAMPLE)} />
+            <StatementPanel
+              features={features}
+              analyzing={analyzing}
+              error={analysisError}
+              fileInfo={statement}
+              onFile={onFile}
+              onSample={loadSample}
+              lockedPdf={lockedPdf}
+              onPassword={(pw) => lockedPdf && analyzePdf(lockedPdf.name, lockedPdf.buffer, pw)}
+            />
+            <button
+              onClick={checkEligibility}
+              disabled={busy}
+              className="w-full border border-emerald-400 bg-emerald-400 px-4 py-2.5 text-left text-sm font-bold text-zinc-950 [text-shadow:none] hover:bg-zinc-950 hover:text-emerald-400 disabled:opacity-50"
+            >
+              $ {busy ? 'Checking…' : online ? 'Check eligibility privately' : 'Queue eligibility check (offline)'}
+            </button>
+            {error && <p className="text-xs text-rose-300">{error}</p>}
+            <ExecutionMap plan={plan} values={values} />
+            <TransformTrail preview={preview} sent={minimal} missing={missing} baseline={byteSize(JSON.stringify(form)) + (statement?.bytes ?? 0)} />
+            <Offers result={result} inputs={{ monthlyIncome: features?.monthlyIncome, obligations, foir, age, loanAmount: form.loanAmount, tenure: form.tenure }} />
+            <LedgerPanel />
           </div>
         ) : (
           <ServerView form={form} />

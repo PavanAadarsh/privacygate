@@ -34,9 +34,9 @@ export default function ServerView({ form }) {
   const hits = probes.map(([k, v]) => [k, norm(dump).includes(norm(v))]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card title="7 · Breach simulation" className="lg:col-span-1">
-        <ul className="space-y-1.5">
+    <div className="space-y-4">
+      <Card title="7 · Breach simulation" subtitle="The server database, searched for this applicant's real identifiers">
+        <ul className="grid gap-x-8 gap-y-1.5 sm:grid-cols-3">
           {hits.map(([k, found]) => (
             <li key={k} className="flex items-center justify-between text-xs">
               <span className="text-zinc-300">{k}</span>
@@ -45,7 +45,7 @@ export default function ServerView({ form }) {
           ))}
         </ul>
         {data && (
-          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
             <Stat k="Records" v={data.stats.total} />
             <Stat k="Distinct pseudonyms" v={data.stats.pseudonyms} />
             <Stat k="Avg record size" v={`${Math.round(data.stats.avgBytes)} B`} />
@@ -58,7 +58,7 @@ export default function ServerView({ form }) {
         </div>
       </Card>
 
-      <Card title="7 · Server database" subtitle="Everything the server stores" className="lg:col-span-2">
+      <Card title="7 · Server database" subtitle="Everything the server stores">
         {error && <p className="text-xs text-rose-300">{error}</p>}
         {data?.rows.length === 0 && <p className={EMPTY}>No records yet · run an eligibility check first</p>}
         <div className="overflow-x-auto">

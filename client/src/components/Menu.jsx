@@ -12,8 +12,7 @@ export const MENU = [
 ];
 
 // The section being read: the last one whose top has passed a reading line a third of the way
-// down the screen (below the sticky header). At the very bottom of the page, the last section on
-// screen. The Ledger is skipped while it is a sticky sidebar (desktop), since it is always visible.
+// down the screen (below the sticky header). At the very bottom of the page, the last section on screen.
 function sectionInView() {
   const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
   const line = headerBottom + (window.innerHeight - headerBottom) / 3;
@@ -21,7 +20,7 @@ function sectionInView() {
   let current = null;
   for (const [id] of MENU) {
     const el = document.getElementById(id);
-    if (!el || getComputedStyle(el.parentElement).position === 'sticky') continue;
+    if (!el) continue;
     const top = el.getBoundingClientRect().top;
     if (top <= line || (atBottom && top < window.innerHeight)) current = id;
   }
@@ -40,11 +39,24 @@ export default function Menu({ tab, setTab, available }) {
       window.scrollTo({ top: 0 });
       return;
     }
+    const switching = tab !== 'device';
     setTab('device');
     locked.current = true;
     setActive(id);
-    // Wait a frame so the device view is mounted before scrolling to the section.
-    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    const jump = () => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      // Land just below the sticky header, whose height changes when the menu wraps.
+      const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - header - 12, behavior: 'smooth' });
+      // Briefly outline the target, so a jump is visible even when the page barely moves.
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+    };
+    // Coming from the server view, wait for the device view to mount; otherwise scroll right away.
+    if (switching) setTimeout(jump, 50);
+    else jump();
   };
 
   // Follow the page as the user scrolls.
@@ -74,6 +86,13 @@ export default function Menu({ tab, setTab, available }) {
     };
   }, [tab]);
 
+  // Other parts of the page (the header's ledger summary) can ask for a jump.
+  useEffect(() => {
+    const onJump = (e) => go(e.detail);
+    window.addEventListener('pg-jump', onJump);
+    return () => window.removeEventListener('pg-jump', onJump);
+  });
+
   // Number keys 1-7 jump to sections, unless the user is typing in a field.
   useEffect(() => {
     const onKey = (e) => {
@@ -87,7 +106,7 @@ export default function Menu({ tab, setTab, available }) {
 
   const current = tab === 'server' ? 'server' : active;
   return (
-    <nav aria-label="Sections" className="mx-auto flex max-w-7xl flex-wrap gap-x-1 gap-y-1 px-4 pb-2 text-xs">
+    <nav aria-label="Sections" className="mx-auto flex max-w-5xl flex-wrap gap-x-1 gap-y-1 px-4 pb-2 text-xs">
       {MENU.map(([id, label], i) => {
         const on = current === id;
         const enabled = available.has(id);

@@ -90,3 +90,8 @@ main .grid > * { min-width: 0; }
 section[id] { scroll-margin-top: 96px; }
 section { overflow-wrap: anywhere; }
 section table { overflow-wrap: normal; }
+
+/* Outline flash on the section a menu jump lands on. */
+.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { from { box-shadow: 0 0 0 2px #00ff41, 0 0 18px rgb(0 255 65 / 0.5); } to { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 2px solid #00ff41; } }
